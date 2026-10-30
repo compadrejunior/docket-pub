@@ -79,14 +79,24 @@ export function compareUrl(remote, base, head) {
 
 /**
  * The branch pull requests normally target: whatever `origin/HEAD` points at, then the first of
- * main, master and develop that exists on the remote, then `main`. Used when `repository.baseBranch`
- * is not set, so the default follows the repository instead of assuming one name for everybody.
+ * main, master and develop that exists on the remote. Used when `repository.baseBranch` is not
+ * set, so the default follows the repository instead of assuming one name for everybody.
+ *
+ * A repository with no `origin` yet — the normal state right after `git init`, before a first
+ * push — has none of those remote refs, so the search falls back to the same three names as
+ * local branches. This deliberately never falls back to "whatever branch we are currently on":
+ * resolved while standing on a feature branch, that would make the feature branch its own base,
+ * which is a true-looking diff of nothing. Only a repository with none of the three names, locally
+ * or on the remote, falls through to the literal `main`.
  */
 export function defaultBranch(cwd = process.cwd()) {
   const head = git('symbolic-ref --short refs/remotes/origin/HEAD', cwd);
   if (head.startsWith('origin/')) return head.slice('origin/'.length);
   for (const name of ['main', 'master', 'develop']) {
     if (git(`rev-parse --verify --quiet refs/remotes/origin/${name}`, cwd)) return name;
+  }
+  for (const name of ['main', 'master', 'develop']) {
+    if (git(`rev-parse --verify --quiet refs/heads/${name}`, cwd)) return name;
   }
   return 'main';
 }
