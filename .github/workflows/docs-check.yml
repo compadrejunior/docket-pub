@@ -1,0 +1,54 @@
+name: docs-check
+
+# Fails a pull request when the backlog is invalid or a generated file is stale or hand-edited.
+# There is no install step: every script is plain Node using only built-in modules.
+#
+# This job deliberately does not regenerate and diff. Regeneration stamps today's date into the
+# dashboard and the burn-up ledger, so a diff would fail on every day after the last commit.
+# check-docs.mjs instead re-derives the date-independent artifacts (backlog.csv and the CSV inlined
+# in backlog.html) in memory and byte-compares them, which is the same staleness rule without the noise.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      # Pinned, because `node --test` with a quoted glob needs Node 21 or newer and the runner image's own Node
+      # version is not something this repository controls.
+      - name: Set up Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      - name: Validate stories and generated files
+        run: node scripts/pm/check-docs.mjs
+
+      - name: Validate plans
+        run: node scripts/sdlc/check-plan.mjs
+
+      - name: Run the script tests
+        run: node --test "scripts/**/*.test.mjs"
+
+      - name: Explain how to fix a failure
+        if: failure()
+        run: |
+          echo "Run these locally, commit the result, and push again:"
+          echo "  node scripts/pm/generate-dashboard.mjs"
+          echo "  node scripts/pm/check-docs.mjs"
+          echo "Never hand-edit a generated file: fix the story or epics.md instead."

@@ -1,0 +1,72 @@
+{
+  "$schema": "./docs/integrations/docket.config.schema.json",
+  "version": 1,
+  "product": {
+    "name": "Docket",
+    "titleScrubRegex": null
+  },
+  "paths": {
+    "docs": "docs",
+    "stories": "docs/stories",
+    "project": "docs/project"
+  },
+  "jira": {
+    "enabled": false,
+    "routes": [
+      "connector",
+      "mcp-token",
+      "api"
+    ],
+    "site": "",
+    "projectKey": "",
+    "customFields": {
+      "storyPoints": "Story Points",
+      "mvp": "MVP",
+      "ready": "Ready"
+    }
+  },
+  "confluence": {
+    "enabled": false,
+    "routes": [
+      "connector",
+      "mcp-token",
+      "api"
+    ],
+    "site": "",
+    "spaceKey": "",
+    "rootPageId": null,
+    "include": [
+      "docs/**/*.md"
+    ],
+    "exclude": [
+      "docs/project/metrics/**",
+      "docs/project/vendor/**"
+    ]
+  },
+  "repository": {
+    "provider": "auto",
+    "baseBranch": "",
+    "routes": [
+      "connector",
+      "mcp-token",
+      "api"
+    ]
+  },
+  "branching": {
+    "protected": []
+  },
+  "gates": {
+    "enforce": false,
+    "stacks": [],
+    "reviewers": [
+      "code-reviewer",
+      "plan-conformance-reviewer"
+    ]
+  },
+  "security": {
+    "dependencies": {
+      "provider": "auto",
+      "severity": "high"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+# Copy this file to .github/dependabot.yml in the adopting repository and keep one block per
+# ecosystem the repository actually uses. docket-init writes the right blocks when it detects manifests.
+#
+# `open-pull-requests-limit: 0` turns off routine version-bump pull requests and leaves security
+# updates on, because Dependabot opens security-update pull requests regardless of that limit.
+# Raise it if the team wants regular bumps as well.
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+
+  # Examples. Delete the ones that do not apply and add others from
+  # https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot
+  #
+  # - package-ecosystem: "npm"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #   open-pull-requests-limit: 0
+  #
+  # - package-ecosystem: "pip"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #   open-pull-requests-limit: 0

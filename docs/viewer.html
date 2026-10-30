@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document</title>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <h1 id="title">Document</h1>
+      <span><a id="up" href="browse.html">← Folder</a> · <a href="index.html">Docs home</a></span>
+    </header>
+    <div id="status" class="notice" hidden></div>
+    <table class="meta" id="meta" hidden></table>
+    <article class="doc" id="doc"></article>
+  </div>
+
+  <script type="module">
+    import { mdToHtml, splitFrontmatter, escapeHtml } from './assets/doc-render.mjs';
+
+    const file = (new URLSearchParams(location.search).get('f') || '').replace(/^\/+/, '');
+    const status = document.getElementById('status');
+    const fail = (html) => { status.hidden = false; status.innerHTML = html; };
+
+    // A relative link to another Markdown file stays inside the viewer; anything else is left alone.
+    const dirOf = (p) => p.split('/').slice(0, -1).join('/');
+    // Returns null when the link climbs out of docs/ (to the repo's .claude folder, say), because
+    // the server only serves docs/ and such a link cannot be opened in the viewer.
+    function resolvePath(base, rel) {
+      const parts = (base ? base.split('/') : []);
+      for (const seg of rel.split('/')) {
+        if (seg === '..') { if (!parts.length) return null; parts.pop(); }
+        else if (seg && seg !== '.') parts.push(seg);
+      }
+      return parts.join('/');
+    }
+    const linkFor = (href) => {
+      if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return href;
+      const [path, hash] = href.split('#');
+      if (!/\.md$/i.test(path)) return href;
+      const target = resolvePath(dirOf(file), path);
+      if (target === null) return href;
+      return 'viewer.html?f=' + encodeURIComponent(target) + (hash ? '#' + hash : '');
+    };
+
+    if (!file || file.includes('..')) {
+      fail('Pass a document with <code>?f=path/to/file.md</code>, or use <a href="browse.html">Browse</a>.');
+    } else {
+      document.getElementById('up').href = 'browse.html?dir=' + encodeURIComponent(dirOf(file));
+      try {
+        const res = await fetch(file.split('/').map(encodeURIComponent).join('/'));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const { meta, body } = splitFrontmatter(await res.text());
+        const first = body.match(/^#\s+(.+)$/m);
+        const title = first ? first[1] : file.split('/').pop();
+        document.title = title;
+        document.getElementById('title').textContent = title;
+        if (meta.length) {
+          const t = document.getElementById('meta');
+          t.hidden = false;
+          t.innerHTML = meta.map(([k, v]) => '<tr><th>' + escapeHtml(k) + '</th><td>' + escapeHtml(v) + '</td></tr>').join('');
+        }
+        document.getElementById('doc').innerHTML = mdToHtml(body, { linkFor });
+      } catch (e) {
+        fail('Could not load <code>' + escapeHtml(file) + '</code> (' + escapeHtml(e.message) + '). Run <code>node scripts/docs-serve.mjs</code> and open the address it prints; browsers block <code>fetch</code> on <code>file://</code>.');
+      }
+    }
+  </script>
+</body>
+</html>

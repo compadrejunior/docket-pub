@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docket — Project Dashboard</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#1c2530;--muted:#5b6b7d;--line:#e6eaef;--accent:#2f6feb;--good:#1f9d55;--warn:#c47f17;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#161d26;--ink:#e6edf3;--muted:#9fb0c0;--line:#232c37;--accent:#5b8dff}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px;margin-bottom:22px}
+.cards{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;flex:1;min-width:150px}
+.card h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.rings{display:flex;gap:22px;align-items:center;justify-content:center}
+.ring{--p:0;width:104px;height:104px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring-inner{width:78px;height:78px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center}
+.ring-pct{font-size:20px;font-weight:700}.ring-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}tr:last-child td{border-bottom:0}
+td.num{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.barcell{width:42%}.track{display:inline-block;width:calc(100% - 44px);height:8px;border-radius:6px;background:var(--line);vertical-align:middle;overflow:hidden}
+.fill{height:100%;background:var(--accent)}.pct{font-size:12px;color:var(--muted);margin-left:8px}
+.chip{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--line);color:var(--ink);white-space:nowrap}
+.foot{color:var(--muted);font-size:12px;margin-top:20px}
+</style></head><body><div class="wrap">
+<h1>Docket — Project Dashboard</h1><div class="sub">Generated 2026-10-30 · business/functional view · 3 active stories</div>
+<div class="cards">
+<div class="card"><h3>Completion</h3><div class="rings"><div class="ring" style="--p:33"><div class="ring-inner"><span class="ring-pct">33%</span><span class="ring-lbl">by count</span></div></div><div class="ring" style="--p:33"><div class="ring-inner"><span class="ring-pct">33%</span><span class="ring-lbl">by effort</span></div></div></div></div>
+<div class="card"><h3>Pipeline</h3>
+<p style="margin:6px 0"><b style="font-size:26px">1</b> in progress</p>
+<p style="margin:6px 0"><b style="font-size:26px">1</b> in backlog</p>
+<p style="margin:6px 0;color:var(--muted)">1 delivered · 1 archived</p></div>
+</div>
+<h3 style="font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Progress by epic</h3>
+<table><thead><tr><th>Epic</th><th>Capability</th><th>Progress (effort)</th><th class="num">Done</th></tr></thead><tbody><tr><td>Onboarding</td><td><span class="chip">🔧 In progress</span></td><td class="barcell"><div class="track"><div class="fill" style="width:100%"></div></div><span class="pct">100%</span></td><td class="num">1/1</td></tr><tr><td>Core Workflow</td><td><span class="chip">🔧 In progress</span></td><td class="barcell"><div class="track"><div class="fill" style="width:0%"></div></div><span class="pct">0%</span></td><td class="num">0/1</td></tr><tr><td>Reporting</td><td><span class="chip">❌ Not built</span></td><td class="barcell"><div class="track"><div class="fill" style="width:0%"></div></div><span class="pct">0%</span></td><td class="num">0/1</td></tr></tbody></table>
+<p class="foot">Derived from docs/stories/ + docs/project/epics.md. Refresh with <code>/pm-dashboard</code>.</p>
+</div></body></html>

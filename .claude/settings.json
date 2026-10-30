@@ -1,0 +1,49 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node scripts/pm/generate-dashboard.mjs)",
+      "Bash(node scripts/pm/check-docs.mjs)",
+      "Bash(node scripts/pm/item-transition.mjs *)",
+      "Bash(node scripts/pm/next-id.mjs *)",
+      "Bash(node scripts/pm/jira-plan.mjs *)",
+      "Bash(node scripts/confluence/confluence-plan.mjs *)",
+      "Bash(node scripts/sdlc/check-plan.mjs *)",
+      "Bash(node scripts/sdlc/item-readiness.mjs *)",
+      "Bash(node scripts/sdlc/gate.mjs *)",
+      "Bash(node scripts/security/resolve-provider.mjs *)",
+      "Bash(node scripts/security/dep-report.mjs *)",
+      "Bash(node scripts/doctor.mjs *)",
+      "Bash(node scripts/docs-serve.mjs *)",
+      "Bash(node --test \"scripts/**/*.test.mjs\")",
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff --stat*)",
+      "Bash(git diff --name-only*)",
+      "Bash(git branch --show-current)",
+      "Bash(git ls-files*)"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/story-nudge.mjs\"" }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/branch-preflight.mjs\"" }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/ship-gate.mjs\"" }
+        ]
+      }
+    ]
+  }
+}

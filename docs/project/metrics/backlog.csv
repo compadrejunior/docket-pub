@@ -1,0 +1,5 @@
+id,title,epic,epic_no,status,type,stage,priority,size,points,mvp,ready,depends_on,depended_by,started,completed,files
+US-002,Build primary dashboard view,Core Workflow,2,Doing,story,,High,L,5,Yes,Yes,,US-003,2026-07-16,,2. DOING/US-002_build_primary_dashboard_view.md
+US-003,Add CSV export,Reporting,3,To Do,story,,Medium,S,1,No,No,US-002,,,,1. TODO/US-003_add_csv_export.md
+US-001,Add email verification step,Onboarding,1,Done,story,,High,M,3,Yes,Yes,,,2026-07-10,2026-07-14,3. DONE/US-001_add_email_verification_step.md
+US-004,Legacy signup flow (superseded),Onboarding,1,Archived,story,,,S,1,,Yes,,,,,4. ARCHIVED/US-004_legacy_signup_flow_superseded.md

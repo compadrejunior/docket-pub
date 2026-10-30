@@ -1,0 +1,118 @@
+name: dependency-security
+
+# Copy this file to .github/workflows/ in the adopting repository (docket-init offers to).
+#
+# Provider rule: prefer GitHub Dependabot when it is available, otherwise run the custom check.
+# scripts/security/resolve-provider.mjs makes that choice and prints it in the job log.
+#
+# The workflow registers on EVERY pull request, with no path filter at the trigger. A trigger-level
+# filter leaves a required check "pending" forever on a pull request that touches no manifest, and
+# the pull request can then never merge. The scan is cheap, so it simply always runs.
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC: new advisories land against code that did not change
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: read
+
+concurrency:
+  group: dependency-security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pin the scanner. To pin the binary itself, set a repository variable OSV_SCANNER_SHA256 to the
+  # digest of osv-scanner_linux_amd64 for this version; otherwise the release's own checksum file is used.
+  OSV_SCANNER_VERSION: v2.5.1
+
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      - name: Choose the provider
+        id: provider
+        env:
+          # A token that can read repository settings makes the choice exact. Without one, the presence
+          # of .github/dependabot.yml is taken as evidence that Dependabot is in use.
+          GH_TOKEN: ${{ secrets.DEPENDABOT_ALERTS_TOKEN || github.token }}
+        run: node scripts/security/resolve-provider.mjs --github-output
+
+      # ---- Path 1: Dependabot -------------------------------------------------------------------
+      # If the alert list cannot be read with the available token, Dependabot is not actually protecting this
+      # pull request, and passing silently would be a green check that checked nothing. So this step reports
+      # "fallback" and the custom scan below runs instead: Dependabot first, the custom check when it cannot answer.
+      - name: Check open Dependabot alerts
+        id: alerts
+        if: steps.provider.outputs.provider == 'dependabot'
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_ALERTS_TOKEN || github.token }}
+          MIN_SEVERITY: ${{ steps.provider.outputs.severity }}
+        run: |
+          set -uo pipefail
+          if [ ! -f .github/dependabot.yml ] && [ ! -f .github/dependabot.yaml ]; then
+            echo "::warning::Dependabot is in use but there is no .github/dependabot.yml, so security updates for manifests are not configured."
+          fi
+          if ! alerts=$(gh api "repos/${GITHUB_REPOSITORY}/dependabot/alerts?state=open&per_page=100" --paginate --jq '.[].security_advisory.severity' 2>/tmp/alerts.err); then
+            echo "::warning::Could not read Dependabot alerts with this token ($(head -c 200 /tmp/alerts.err)), so the custom scan runs instead. Add a DEPENDABOT_ALERTS_TOKEN secret with read access to Dependabot alerts to use Dependabot here."
+            echo "fallback=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "fallback=false" >> "$GITHUB_OUTPUT"
+          rank() { case "$1" in low) echo 1;; medium) echo 2;; high) echo 3;; critical) echo 4;; *) echo 3;; esac; }
+          min=$(rank "$MIN_SEVERITY")
+          blocking=0
+          while IFS= read -r sev; do
+            [ -z "$sev" ] && continue
+            [ "$(rank "$sev")" -ge "$min" ] && blocking=$((blocking + 1))
+          done <<< "$alerts"
+          total=$(printf '%s\n' "$alerts" | grep -c . || true)
+          echo "Open Dependabot alerts: ${total}; at or above ${MIN_SEVERITY}: ${blocking}"
+          if [ "$blocking" -gt 0 ]; then
+            echo "::error::${blocking} open Dependabot alert(s) at or above ${MIN_SEVERITY}. Merge the Dependabot pull request or dismiss the alert with a reason."
+            exit 1
+          fi
+
+      # ---- Path 2: custom fallback --------------------------------------------------------------
+      - name: Install osv-scanner (checksum verified)
+        if: steps.provider.outputs.provider == 'custom' || steps.alerts.outputs.fallback == 'true'
+        env:
+          OSV_SCANNER_SHA256: ${{ vars.OSV_SCANNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          base="https://github.com/google/osv-scanner/releases/download/${OSV_SCANNER_VERSION}"
+          curl --fail --silent --show-error --location --output osv-scanner "${base}/osv-scanner_linux_amd64"
+          expected="${OSV_SCANNER_SHA256:-}"
+          if [ -z "$expected" ]; then
+            curl --fail --silent --show-error --location --output osv-scanner_SHA256SUMS "${base}/osv-scanner_SHA256SUMS"
+            expected=$(awk '$2 == "osv-scanner_linux_amd64" { print $1 }' osv-scanner_SHA256SUMS)
+          fi
+          [ -n "$expected" ] || { echo "::error::no checksum found for osv-scanner ${OSV_SCANNER_VERSION}"; exit 1; }
+          echo "${expected}  osv-scanner" | sha256sum --check --strict -
+          chmod +x osv-scanner
+          sudo mv osv-scanner /usr/local/bin/osv-scanner
+
+      - name: Scan dependencies
+        if: steps.provider.outputs.provider == 'custom' || steps.alerts.outputs.fallback == 'true'
+        run: node scripts/security/dep-report.mjs --ci --severity "${{ steps.provider.outputs.severity }}"
+
+      - name: Explain how to reproduce a failure
+        if: failure()
+        run: |
+          echo "Reproduce locally with:"
+          echo "  node scripts/security/resolve-provider.mjs"
+          echo "  node scripts/security/dep-report.mjs --ci      # custom path; needs osv-scanner installed"
+          echo "A vulnerability may be allowed only through an osv-scanner.toml entry that has an ignoreUntil date and a reason naming the reviewer."

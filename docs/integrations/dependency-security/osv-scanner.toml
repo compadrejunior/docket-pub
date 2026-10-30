@@ -1,0 +1,15 @@
+# Copy this file to osv-scanner.toml at the repository root. It is used only by the custom
+# fallback check (scripts/security/dep-report.mjs); Dependabot has its own dismissal workflow.
+#
+# This is the ONLY sanctioned way to let a known vulnerability through. Every entry needs:
+#   id           the advisory id exactly as the scanner reports it
+#   ignoreUntil  a date; an exception with no expiry is never revisited, so the check rejects it
+#   reason       why it is safe (for example "the vulnerable function is never reached") and who
+#                reviewed it and when; the check rejects a reason shorter than 15 characters
+#
+# An entry that has expired fails the check until someone looks at it again.
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-01-31
+# reason = "Only reachable through the test harness, never shipped. Reviewed by Alex Doe on 2026-10-30."

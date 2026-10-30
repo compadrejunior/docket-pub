@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browse Docs</title>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <h1>Browse</h1>
+      <a href="index.html">← Docs home</a>
+    </header>
+    <div class="crumbs" id="crumbs"></div>
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Filter by file name" aria-label="Filter by file name">
+      <button id="expand" type="button">Expand all</button>
+      <button id="collapse" type="button">Collapse all</button>
+    </div>
+    <div id="status" class="notice" hidden></div>
+    <ul class="tree" id="tree"></ul>
+  </div>
+
+  <script type="module">
+    // The directory tree comes from the docs server (scripts/docs-serve.mjs) at /__ls,
+    // so nothing here lists files by hand and nothing can go stale.
+    const tree = document.getElementById('tree');
+    const status = document.getElementById('status');
+    const q = document.getElementById('q');
+    const params = new URLSearchParams(location.search);
+    const root = (params.get('dir') || '').replace(/^\/+|\/+$/g, '');
+
+    const say = (html) => { status.hidden = false; status.innerHTML = html; };
+
+    document.getElementById('crumbs').textContent = '/' + root;
+
+    async function list(dir) {
+      const res = await fetch('__ls?dir=' + encodeURIComponent('/' + dir));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return (await res.json()).entries;
+    }
+
+    const fmtSize = (n) => (n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB');
+
+    function link(path, name, ext) {
+      const a = document.createElement('a');
+      a.textContent = name;
+      a.href = ext === '.md' ? 'viewer.html?f=' + encodeURIComponent(path) : path.split('/').map(encodeURIComponent).join('/');
+      return a;
+    }
+
+    async function fill(ul, dir) {
+      const entries = await list(dir);
+      for (const e of entries) {
+        const path = dir ? dir + '/' + e.name : e.name;
+        const li = document.createElement('li');
+        li.dataset.name = e.name.toLowerCase();
+        if (e.type === 'dir') {
+          li.className = 'dir';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = '▸ ' + e.name;
+          const child = document.createElement('ul');
+          child.hidden = true;
+          let loaded = false;
+          const toggle = async (open) => {
+            if (open && !loaded) { loaded = true; await fill(child, path); }
+            child.hidden = !open;
+            btn.textContent = (open ? '▾ ' : '▸ ') + e.name;
+          };
+          btn.addEventListener('click', () => toggle(child.hidden));
+          li._toggle = toggle;
+          li.append(btn, child);
+        } else {
+          li.append(link(path, e.name, e.ext));
+          const size = document.createElement('span');
+          size.className = 'size';
+          size.textContent = fmtSize(e.size);
+          li.append(size);
+        }
+        ul.append(li);
+      }
+    }
+
+    async function expandAll(ul) {
+      for (const li of ul.children) {
+        if (li._toggle) { await li._toggle(true); await expandAll(li.querySelector('ul')); }
+      }
+    }
+
+    function applyFilter() {
+      const term = q.value.trim().toLowerCase();
+      const walk = (ul) => {
+        let any = false;
+        for (const li of ul.children) {
+          const sub = li.querySelector(':scope > ul');
+          const childMatch = sub ? walk(sub) : false;
+          const match = !term || li.dataset.name.includes(term) || childMatch;
+          li.hidden = !match;
+          any = any || match;
+        }
+        return any;
+      };
+      walk(tree);
+    }
+
+    document.getElementById('expand').addEventListener('click', async () => { await expandAll(tree); applyFilter(); });
+    document.getElementById('collapse').addEventListener('click', () => {
+      for (const li of tree.querySelectorAll('li.dir')) li._toggle(false);
+    });
+    q.addEventListener('input', async () => { if (q.value.trim()) await expandAll(tree); applyFilter(); });
+
+    try {
+      await fill(tree, root);
+    } catch (e) {
+      say('Could not read the folder (' + e.message + '). The browser cannot list files from <code>file://</code>. Run <code>node scripts/docs-serve.mjs</code> and open the address it prints.');
+    }
+  </script>
+</body>
+</html>

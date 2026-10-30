@@ -1,0 +1,5 @@
+type,size,points_baseline,samples,median_days,mean_days,min_days,max_days,basis,days_per_point
+story,S,1,0,,,,,default,1
+story,M,3,1,4,4,4,4,default,1
+story,L,5,0,,,,,default,1
+story,XL,8,0,,,,,default,1

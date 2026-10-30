@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docket Docs</title>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <h1>Docket docs</h1>
+      <span class="sub">Stories, plans, decisions and the views generated from them</span>
+    </header>
+
+    <h2 class="section">Project views</h2>
+    <div class="grid">
+      <a class="card" href="project/backlog.html"><strong>Backlog</strong><span>Ready and blocked work, filterable</span></a>
+      <a class="card" href="project/dashboard.html"><strong>Dashboard</strong><span>Progress, epics, cycle times</span></a>
+      <a class="card" href="viewer.html?f=project/ROADMAP.md"><strong>Roadmap</strong><span>Capabilities and projected dates</span></a>
+      <a class="card" href="viewer.html?f=project/SDLC.md"><strong>Lifecycle</strong><span>How work moves from idea to done</span></a>
+    </div>
+
+    <h2 class="section">Find things</h2>
+    <div class="grid">
+      <a class="card" href="browse.html"><strong>Browse all docs</strong><span>Live tree of every folder, with search</span></a>
+      <a class="card" href="viewer.html?f=LOCATIONS.md"><strong>Documentation map</strong><span>What to read first for a given task</span></a>
+    </div>
+
+    <h2 class="section">By folder</h2>
+    <div class="grid">
+      <a class="card" href="browse.html?dir=stories"><strong>Stories</strong><span>One file per work item, the folder is the status</span></a>
+      <a class="card" href="browse.html?dir=plans"><strong>Plans</strong><span>The approved approach for each item</span></a>
+      <a class="card" href="browse.html?dir=decisions"><strong>Decisions</strong><span>Architecture decision records</span></a>
+      <a class="card" href="browse.html?dir=integrations"><strong>Integrations</strong><span>Jira, Confluence and repository setup</span></a>
+      <a class="card" href="browse.html?dir=project"><strong>Project</strong><span>Epics, backlog contract, generated views</span></a>
+    </div>
+
+    <p class="sub" style="margin-top:32px;color:var(--muted)">Served by <code>node scripts/docs-serve.mjs</code>. The tree is read live, so it never goes stale. Only the generated project views need <code>node scripts/pm/sync-all.mjs</code>.</p>
+  </div>
+</body>
+</html>

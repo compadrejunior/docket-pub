@@ -1,0 +1,208 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/your-org/docket/docs/integrations/docket.config.schema.json",
+  "title": "Docket configuration",
+  "description": "Project configuration for Docket. Holds no secrets — credentials live in .env, which is gitignored.",
+  "type": "object",
+  "additionalProperties": false,
+  "definitions": {
+    "routes": {
+      "description": "Ordered preference list. The first route that answers a probe is used. A single-element list pins that route, so its unavailability warns rather than silently switching.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["connector", "mcp-token", "api"],
+        "description": "connector = the Atlassian connector in the user's client; mcp-token = the Rovo MCP Server declared in .mcp.json; api = the REST API called from scripts/"
+      }
+    },
+    "site": {
+      "type": "string",
+      "description": "Atlassian site hostname only — no scheme, no path. Example: your-company.atlassian.net",
+      "pattern": "^$|^[a-zA-Z0-9.-]+$"
+    }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "integer", "enum": [1] },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Product name baked into generated headers."
+        },
+        "titleScrubRegex": {
+          "type": ["string", "null"],
+          "description": "Optional regex source stripping implementation jargon from generated titles, so business-facing views stay at capability altitude. null disables it."
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Repository-relative paths. The defaults suit almost every project; change them only when an existing docs layout conflicts.",
+      "properties": {
+        "docs": { "type": "string" },
+        "stories": { "type": "string" },
+        "project": { "type": "string" }
+      }
+    },
+    "jira": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "routes": { "$ref": "#/definitions/routes" },
+        "site": { "$ref": "#/definitions/site" },
+        "projectKey": {
+          "type": "string",
+          "description": "Target Jira project key, e.g. DOC."
+        },
+        "issueTypes": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 },
+          "description": "The Jira issue type each Docket item type is created as, for example { \"story\": \"Story\", \"bug\": \"Bug\", \"task\": \"Task\" }. A name the project does not have falls back to the story type with a warning."
+        },
+        "customFields": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Custom field NAMES, not ids. Ids are resolved by name at runtime, because they differ per site and a hardcoded one silently writes to the wrong field elsewhere.",
+          "properties": {
+            "storyPoints": { "type": "string" },
+            "mvp": { "type": "string" },
+            "ready": { "type": "string" }
+          }
+        }
+      }
+    },
+    "confluence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "routes": { "$ref": "#/definitions/routes" },
+        "site": {
+          "allOf": [{ "$ref": "#/definitions/site" }],
+          "description": "Falls back to the Jira site when blank, since both usually live on one instance."
+        },
+        "spaceKey": { "type": "string" },
+        "rootPageId": {
+          "type": ["string", "null"],
+          "description": "Nest the published tree under an existing page. null publishes at the space root."
+        },
+        "include": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Glob patterns matched against repository-relative paths. ** crosses directory separators; * does not."
+        },
+        "exclude": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["auto", "github", "bitbucket"],
+          "description": "auto detects the provider from the origin remote. Set it explicitly only when the host does not reveal it."
+        },
+        "baseBranch": {
+          "type": "string",
+          "description": "The branch pull requests target, and the branch the gates compare your work against. Empty (the default) means the remote's default branch: origin/HEAD, then the first of main, master and develop that exists, then main."
+        },
+        "routes": { "$ref": "#/definitions/routes" }
+      }
+    },
+    "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Work item types. Epics are not items; they stay rows in docs/project/epics.md.",
+      "properties": {
+        "types": {
+          "type": "object",
+          "description": "Type name to id prefix. Defaults: story US, bug BUG, task TK.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["prefix"],
+            "properties": {
+              "prefix": { "type": "string", "pattern": "^[A-Za-z]+$" },
+              "label": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "branching": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protected": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Branch names or globs on which Claude must not edit files or commit. Empty by default. Docket never creates or switches a branch either way."
+        }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Content-keyed gates. Inert until a stack is declared; enforcement is a separate switch.",
+      "properties": {
+        "enforce": {
+          "type": "boolean",
+          "description": "When true, gate.mjs verify exits 2 (and the ship-gate hook blocks git push and gh pr create) while a requirement is unmet. When false it only warns."
+        },
+        "stacks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "paths"],
+            "properties": {
+              "name": { "type": "string" },
+              "paths": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Globs matched against repository-relative paths. ** crosses directories; * does not." },
+              "unit": { "type": "string", "description": "Command that runs this stack's tests. Run through the shell from the repository root." },
+              "coverageMin": { "type": "number", "minimum": 0, "maximum": 100, "description": "Minimum line and branch coverage for changed source files. Needs lcov." },
+              "lcov": { "type": "string", "description": "Path to the lcov report the unit command produces." }
+            }
+          }
+        },
+        "reviewers": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Reviewer agents whose approving verdict is required. code-reviewer is judged per stack; plan-conformance-reviewer per branch."
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dependencies": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "provider": {
+              "type": "string",
+              "enum": ["auto", "dependabot", "custom"],
+              "description": "auto prefers GitHub Dependabot when it is available and falls back to the custom osv-scanner check. See docs/integrations/dependency-security/README.md."
+            },
+            "severity": {
+              "type": "string",
+              "enum": ["low", "medium", "high", "critical"],
+              "description": "The lowest severity that blocks."
+            }
+          }
+        }
+      }
+    }
+  }
+}
