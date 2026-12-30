@@ -1,7 +1,7 @@
 ---
 id: US-002
 title: Build primary dashboard view
-epic: Core Workflow
+parent: EP-002
 size: L
 priority: high
 mvp: yes

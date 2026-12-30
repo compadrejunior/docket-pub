@@ -1,7 +1,7 @@
 ---
 id: US-003
 title: Add CSV export
-epic: Reporting
+parent: EP-003
 size: S
 priority: medium
 mvp: no

@@ -1,7 +1,7 @@
 ---
 id: US-001
 title: Add email verification step
-epic: Onboarding
+parent: EP-001
 size: M
 priority: high
 mvp: yes

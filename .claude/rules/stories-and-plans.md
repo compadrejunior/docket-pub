@@ -22,7 +22,7 @@ derived from it.
 id: US-003                   # unique across the whole backlog; the prefix must match type
 type: story                  # story | bug | task (US- | BUG- | TK-); empty means story
 title: "Add CSV export"
-epic: Reporting              # MUST match a canonical name in docs/project/epics.md
+parent: EP-003               # MUST be the id of an epic in docs/epics/
 size: S                      # S | M | L | XL → points 1 | 3 | 5 | 8
 priority: medium             # high | medium | low | unset
 mvp: no                      # yes | no | (empty when not assessed)
@@ -44,7 +44,7 @@ without the others is what makes a backlog drift.
 frontmatter. The validator rejects an id whose prefix contradicts `type:`, and two files that
 share an id. Take new ids from `node scripts/pm/next-id.mjs <type>`, which counts the ids of story
 and plan files in every branch and the ids in branch names, so a number is never reused. Epics
-are not items: they stay rows in `docs/project/epics.md`.
+are not items: they are files in `docs/epics/` with no status folder, and their status is computed from their stories.
 
 **Stage.** Inside a folder an item may carry a `stage`: `reviewed` and `planned` in TODO, and
 `building` and `code-complete` in DOING. DONE and ARCHIVED take none. It is metadata about where
@@ -73,7 +73,7 @@ is written.
 | `status` | the folder the file is in |
 | `type` | the id prefix is checked against it; empty means `story` |
 | `points` | `size` |
-| `epic_no` | position in `docs/project/epics.md` |
+| `epic`, `epic_no` | the `parent` epic's title and position by id |
 | `depended_by` | the exact inverse of every `depends_on` |
 | `ready` | every story in `depends_on` is Done |
 
@@ -152,7 +152,7 @@ fiction that still looks like a measurement. When you do not know, use `approx`.
 A plan lives at `docs/plans/<ID>_<slug>_plan.md` and exists so a reviewer can check the
 finished work against something. Its frontmatter is `item`, `stacks`, `weight` and
 `verification`. Its required sections are Scope, Uncovered commitments, Implementation (in
-vertical `### Layer N` slices that each build, test and commit alone), Do not run, and
+vertical `### Layer N` slices that each build, test and commit alone), Criteria map (one row per acceptance criterion: layer and proof), Do not run, and
 Verification criteria. `node scripts/sdlc/check-plan.mjs` validates the shape, and the transition
 script refuses `stage: planned` without a valid plan.
 
@@ -183,10 +183,7 @@ record has an Accepted debt section.
 
 ## Epic taxonomy is strict
 
-A story whose `epic:` does not match a canonical name in `docs/project/epics.md` fails
-generation with a non-zero exit. Fix the story's epic, or add the epic to `epics.md`
-deliberately — never loosen the generator. The strictness is the mechanism that stops a
-taxonomy from sprawling into near-duplicate names.
+A story whose `parent:` names no epic in `docs/epics/` fails generation with a non-zero exit. Fix the story's parent, or add the epic file.
 
 ## Never hand-edit generated files
 

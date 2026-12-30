@@ -8,7 +8,7 @@ import { advanceLocalStory } from './jira-apply.mjs';
 import { getField } from '../lib/frontmatter.mjs';
 
 const story = (fields = {}) => {
-  const f = { id: 'US-001', title: 'A story', epic: 'Reporting', size: 'S', priority: 'medium', mvp: 'no', started: '', completed: '', date_confidence: 'approx', ...fields };
+  const f = { id: 'US-001', title: 'A story', parent: 'EP-001', size: 'S', priority: 'medium', mvp: 'no', started: '', completed: '', date_confidence: 'approx', ...fields };
   return ['---', ...Object.entries(f).map(([k, v]) => (v === '' ? `${k}:` : `${k}: ${v}`)), '---', '', '# A story', ''].join('\n');
 };
 
@@ -87,7 +87,8 @@ test('the Jira plan carries each item type, keeps type out of the fingerprint, a
   try {
     for (const f of ['1. TODO', '2. DOING', '3. DONE', '4. ARCHIVED']) mkdirSync(join(dir, 'docs', 'stories', f), { recursive: true });
     mkdirSync(join(dir, 'docs', 'project'), { recursive: true });
-    writeFileSync(join(dir, 'docs', 'project', 'epics.md'), '| n | Epic | Capability | Status |\n|---|---|---|---|\n| 1 | Reporting | Reports | Planned |\n');
+    mkdirSync(join(dir, 'docs', 'epics'), { recursive: true });
+    writeFileSync(join(dir, 'docs', 'epics', 'EP-001_a.md'), '---\nid: EP-001\ntitle: Reporting\n---\n');
     writeFileSync(join(dir, 'docket.config.json'), JSON.stringify({ jira: { enabled: true, site: 'example.atlassian.net', projectKey: 'DOC' } }));
     const withHistory = story({ id: 'BUG-001', type: 'bug' }) + '\n## Status History\n\n| Date | Status | Notes |\n|---|---|---|\n| 2026-10-30 | TODO | created |\n';
     writeFileSync(join(dir, 'docs', 'stories', '1. TODO', 'BUG-001_crash.md'), withHistory);

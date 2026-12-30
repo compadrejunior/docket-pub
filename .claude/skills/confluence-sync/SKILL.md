@@ -49,7 +49,7 @@ without error.
    - `action: "create"` → `createConfluencePage` with the parent's page id, the title,
      and the body.
    - `action: "update"` → read the page first to get its current version number, then
-     `updateConfluencePage` with `version + 1`. Confluence optimistically locks on that
+     compare it with the version in `state.json`. A different one means someone edited the page in Confluence: do not overwrite it, leave its state entry as it was, and tell the user; write only when they say the repository wins. Otherwise call `updateConfluencePage` with `version + 1`. Confluence optimistically locks on that
      number, so a cached value silently loses the write if a person edited the page in
      between.
    - `action: "skip"` → do nothing. A second run with no doc changes must create no new

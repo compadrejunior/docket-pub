@@ -10,7 +10,7 @@ Do not trust memory. Read the item and its plan, run `git log --oneline` for the
 
 Check the branch. Plan conformance finds the plan through the item id in the branch name, so a branch without it means that check is silently skipped. If the name lacks the id, or the branch is the base branch or a protected one, create the item branch as the plan stage describes when `agent.autonomy` is `autonomous`. With `ask`, stop and ask the user which branch to use, and do not create one without a yes.
 
-Then start the clock, before the first edit:
+Then, if the branch is behind the base branch, bring it up to date with `node scripts/pm/update-from-base.mjs`, which regenerates the generated views instead of leaving them to be resolved by hand. Then start the clock, before the first edit:
 
 ```bash
 node scripts/pm/item-transition.mjs <ID> --to doing
@@ -26,7 +26,7 @@ node scripts/pm/item-transition.mjs <ID> --stage building --note "Plan skipped: 
 
 ## Phase 1: implement, one layer at a time
 
-For each layer in the plan, in order: write the code and its tests, run the stack's checks, and commit with `feat(<id>): layer <n> — <name>`. A layer that does not build and pass its own tests is not finished, so do not start the next one. Independent layers may run in parallel, but each is still committed on its own.
+For each layer in the plan, in order: write the code and its tests (name the criterion each test proves, `[<ID> AC<n>]`, as the plan's Criteria map lists them), run the stack's checks, and commit with `feat(<id>): layer <n> — <name>`. A layer that does not build and pass its own tests is not finished, so do not start the next one. Independent layers may run in parallel, but each is still committed on its own.
 
 Committing is allowed. Pushing waits for the ship stage.
 
@@ -56,7 +56,10 @@ Tick each criterion in the item as the diff meets it, then:
 
 ```bash
 node scripts/sdlc/item-readiness.mjs <ID> --complete
+node scripts/sdlc/ac-trace.mjs <ID>
 ```
+
+The second command shows which tagged test proves each criterion. It exits 1 while a criterion planned as `test` has none that passed, and says so when no stack declares `junit`.
 
 The script checks structure and that nothing is left unticked. The judgement that each criterion is actually met by the diff belongs to `code-reviewer`; make sure its report addresses every criterion by name. A criterion that is not met blocks code-complete, however good the rest looks. This phase always runs, with or without gates: the transition to `code-complete` re-checks it.
 
@@ -64,8 +67,8 @@ The script checks structure and that nothing is left unticked. The judgement tha
 
 ```bash
 node scripts/sdlc/gate.mjs verify
-node scripts/pm/item-transition.mjs <ID> --stage code-complete
-node scripts/pm/generate-dashboard.mjs && node scripts/pm/check-docs.mjs
+node scripts/pm/item-transition.mjs <ID> --stage code-complete --commit
+node scripts/pm/check-docs.mjs
 ```
 
-Commit the item and the regenerated views as `docs(<id>): code complete`. Report what was built, which gates passed, each reviewer's verdict and anything that was skipped or unverified. A phase may be skipped only when the configuration makes it empty or the user agreed, and the report then says so.
+Report what was built, which gates passed, each reviewer's verdict and anything that was skipped or unverified. A phase may be skipped only when the configuration makes it empty or the user agreed, and the report then says so.

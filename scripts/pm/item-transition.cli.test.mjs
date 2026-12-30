@@ -9,15 +9,16 @@ import { getField } from '../lib/frontmatter.mjs';
 const SCRIPT = resolve(import.meta.dirname, 'item-transition.mjs');
 const FENCE = '```';
 
-const STORY = (id, extra = '') => ['---', `id: ${id}`, 'title: "A story"', 'epic: Reporting', 'size: S', 'priority: medium', 'mvp: no', ...(extra ? [extra] : []), 'started:', 'completed:', 'date_confidence: approx', '---', '', `# ${id}`, '', '## Acceptance Criteria', '', '- [ ] it works', '', `  ${FENCE}gherkin`, '  Scenario: it works', '    Given a', `  ${FENCE}`, ''].join('\n');
-const PLAN = (id) => ['---', `item: ${id}`, 'stacks: []', 'weight: light', 'verification: [unit]', '---', '', '# Plan', '', '## Scope', '', '| Area | Verdict | Notes |', '|---|---|---|', '| Docs | in scope | x |', '| Tests | in scope | x |', '| Contracts | out of scope | none |', '', '## Uncovered commitments', '', 'None.', '', '## Implementation', '', '### Layer 1 — it', '', 'Do it.', '', '## Do not run', '', 'Nothing.', '', '## Verification criteria', '', `${FENCE}bash`, 'node --test', FENCE, ''].join('\n');
+const STORY = (id, extra = '') => ['---', `id: ${id}`, 'title: "A story"', 'parent: EP-001', 'size: S', 'priority: medium', 'mvp: no', ...(extra ? [extra] : []), 'started:', 'completed:', 'date_confidence: approx', '---', '', `# ${id}`, '', '## Acceptance Criteria', '', '- [ ] it works', '', `  ${FENCE}gherkin`, '  Scenario: it works', '    Given a', `  ${FENCE}`, ''].join('\n');
+const PLAN = (id) => ['---', `item: ${id}`, 'stacks: []', 'weight: light', 'verification: [unit]', '---', '', '# Plan', '', '## Scope', '', '| Area | Verdict | Notes |', '|---|---|---|', '| Docs | in scope | x |', '| Tests | in scope | x |', '| Contracts | out of scope | none |', '', '## Uncovered commitments', '', 'None.', '', '## Criteria map', '', '| AC | Layer | Proof |', '|---|---|---|', '| AC1 | 1 | test |', '', '## Implementation', '', '### Layer 1 — it', '', 'Do it.', '', '## Do not run', '', 'Nothing.', '', '## Verification criteria', '', `${FENCE}bash`, 'node --test', FENCE, ''].join('\n');
 
 function project() {
   const dir = mkdtempSync(join(tmpdir(), 'docket-cli-'));
   for (const f of ['1. TODO', '2. DOING', '3. DONE', '4. ARCHIVED']) mkdirSync(join(dir, 'docs', 'stories', f), { recursive: true });
   mkdirSync(join(dir, 'docs', 'project'), { recursive: true });
   mkdirSync(join(dir, 'docs', 'plans'), { recursive: true });
-  writeFileSync(join(dir, 'docs', 'project', 'epics.md'), '| n | Epic | Capability | Status |\n|---|---|---|---|\n| 1 | Reporting | Reports | Planned |\n');
+  mkdirSync(join(dir, 'docs', 'epics'), { recursive: true });
+  writeFileSync(join(dir, 'docs', 'epics', 'EP-001_a.md'), '---\nid: EP-001\ntitle: Reporting\n---\n');
   writeFileSync(join(dir, 'docs', 'stories', '1. TODO', 'US-001_first.md'), STORY('US-001'));
   writeFileSync(join(dir, 'docs', 'stories', '1. TODO', 'US-002_second.md'), STORY('US-002', 'depends_on: [US-001]'));
   const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args, '--no-regenerate'], { cwd: dir, encoding: 'utf8' });

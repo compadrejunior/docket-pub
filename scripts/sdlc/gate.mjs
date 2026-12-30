@@ -29,6 +29,8 @@ import {
   stackKey, branchKey, nowIso, itemIdFromBranch, parseLcov, checkCoverage, coverageCandidates, verifyShip, normalizeId, itemIdFromPlanFile,
 } from './gate-lib.mjs';
 import { runBounded } from './run-bounded.mjs';
+import { branchTarget } from '../lib/integration-branch.mjs';
+import { parseJunit, findReports, junitGlobs, traceCriteria, loadItemCriteria } from './ac-trace.mjs';
 
 const DEFAULT_TIMEOUT_SECONDS = 900;
 
@@ -38,11 +40,15 @@ function readPlanFiles(dir) {
 
 /** Gather everything verify/status/record need about the current content. */
 export function snapshot(cwd, cfg) {
-  const { files, base, baseMissing, onBase } = changedFiles(cwd, cfg.repository.baseBranch);
+  const branch = currentBranch(cwd);
+  const target = branchTarget(cfg, branch);
+  let { files, base, baseMissing, onBase } = changedFiles(cwd, target.base);
+  // An integration branch that cannot be found must not fall back to the upstream, which for a pushed item branch is
+  // the branch itself and would hide everything already committed.
+  if (target.role === 'item' && base !== target.base && base !== `origin/${target.base}`) [base, baseMissing] = [null, true];
   const touched = touchedStacks(cfg.gates.stacks, files);
   const hashes = {};
   for (const stack of cfg.gates.stacks) hashes[stack.name] = fingerprint(cwd, touched.find((t) => t.stack.name === stack.name)?.files || []);
-  const branch = currentBranch(cwd);
   const prefixes = itemTypes(cfg.items.types).names.map((n) => cfg.items.types[n].prefix);
   const itemId = itemIdFromBranch(branch, prefixes);
   // Match on the normalised id, so a branch named us-5-x finds the plan US-005_x_plan.md.
@@ -52,7 +58,7 @@ export function snapshot(cwd, cfg) {
   // verdict. It deliberately ignores everything else, such as the regenerated dashboards, which change
   // every day without the work changing.
   const branchHash = fingerprint(cwd, [...touched.flatMap((t) => t.files), ...planFiles]);
-  return { files, base, baseMissing, onBase, hashes, branch, itemId, planExists: planFiles.length > 0, branchHash, touched };
+  return { files, base, baseMissing, onBase, hashes, branch, itemId, planExists: planFiles.length > 0, branchHash, touched, baseName: target.base };
 }
 
 function flag(argv, name) {
@@ -62,13 +68,13 @@ function flag(argv, name) {
 
 function cmdScope(cwd, cfg) {
   const s = snapshot(cwd, cfg);
-  console.log(`branch: ${s.branch || '(detached)'}   base: ${s.base ?? `(none found for "${cfg.repository.baseBranch}": only uncommitted changes are visible)`}`);
+  console.log(`branch: ${s.branch || '(detached)'}   base: ${s.base ?? `(none found for "${s.baseName}": only uncommitted changes are visible)`}`);
   console.log(`changed files: ${s.files.length}`);
   if (!cfg.gates.stacks.length) console.log('no stacks configured (gates.stacks is empty)');
   for (const { stack, files } of s.touched) console.log(`  ${stack.name}: ${files.length} file(s), fingerprint ${s.hashes[stack.name]}`);
   if (s.itemId) console.log(`item: ${s.itemId}${s.planExists ? ' (has a plan)' : ' (no plan)'}`);
   else if (cfg.gates.stacks.length) console.log('item: none (the branch name carries no item id, so plan conformance is not checked)');
-  if (s.onBase) console.log(`warning: you are on the base branch "${cfg.repository.baseBranch}"`);
+  if (s.onBase) console.log(`warning: you are on the base branch "${s.baseName}"`);
 }
 
 async function runUnit(cwd, cfg, only) {
@@ -85,6 +91,7 @@ async function runUnit(cwd, cfg, only) {
     mkdirSync(logDir, { recursive: true });
     const log = join(logDir, `${stack.name}-unit.log`);
     const timeout = stack.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS;
+    const before = findReports(cwd, junitGlobs(stack));
     const r = await runBounded(stack.unit, { cwd, timeoutMs: timeout * 1000, logFile: log });
 
     const failures = [];
@@ -98,10 +105,16 @@ async function runUnit(cwd, cfg, only) {
         failures.push(...checkCoverage(parseLcov(readFileSync(lcovPath, 'utf8')), wanted, stack.coverageMin, { cwd, prefix: stack.lcovPrefix || '' }));
       }
     }
+    let claims;
+    if (junitGlobs(stack).length) {
+      const reports = [...findReports(cwd, junitGlobs(stack))].filter(([file, at]) => before.get(file) !== at).map(([file]) => file);
+      if (!reports.length) failures.push(`junit is set but the command wrote no report matching ${junitGlobs(stack).join(', ')}`);
+      claims = reports.flatMap((f) => parseJunit(readFileSync(f, 'utf8')));
+    }
     // The fingerprint is recomputed AFTER the command, because a test run can write files (reports, caches)
     // that a stack owns; recording against the pre-run hash would leave the PASS keyed to content that is gone.
     const after = snapshot(cwd, cfg);
-    results.push({ stack, status: failures.length ? 'FAIL' : 'PASS', failures, log: log.replace(cwd, '').replace(/^[\\/]/, ''), hash: after.hashes[stack.name] });
+    results.push({ stack, claims, status: failures.length ? 'FAIL' : 'PASS', failures, log: log.replace(cwd, '').replace(/^[\\/]/, ''), hash: after.hashes[stack.name] });
     console.log(`${stack.name}: unit ${failures.length ? 'FAIL' : 'PASS'}${failures.length ? '\n  - ' + failures.join('\n  - ') : ''}`);
     if (failures.length) failed++;
   }
@@ -109,7 +122,7 @@ async function runUnit(cwd, cfg, only) {
   mutateState(cwd, (state) => {
     for (const x of results) {
       const key = stackKey(x.stack.name, x.hash);
-      state[key] = { ...(state[key] || {}), unit: { status: x.status, date: nowIso(), failures: x.failures, log: x.log } };
+      state[key] = { ...(state[key] || {}), unit: { status: x.status, date: nowIso(), failures: x.failures, log: x.log, ...(x.claims ? { claims: x.claims } : {}) } };
     }
   });
   return failed ? 1 : 0;
@@ -144,13 +157,43 @@ function recordVerdict(cwd, cfg, argv) {
   return 0;
 }
 
+/**
+ * Criterion results for an item from what the unit gate recorded for the current content.
+ * `note` is set, with no rows, when there is nothing to trace.
+ */
+export function acceptanceTrace(cwd, cfg, itemId, s = snapshot(cwd, cfg)) {
+  const traced = s.touched.filter(({ stack }) => junitGlobs(stack).length);
+  if (!traced.length) return { rows: [], warnings: [], note: 'no touched stack declares "junit", so criteria are not traced to tests' };
+  const item = loadItemCriteria(cfg, itemId);
+  if (!item) return { rows: [], warnings: [], note: `no item file for ${itemId}` };
+  const state = readState(cwd);
+  const warnings = [];
+  const claims = [];
+  for (const { stack } of traced) {
+    const unit = state[stackKey(stack.name, s.hashes[stack.name])]?.unit;
+    if (!unit) warnings.push(`${stack.name}: no unit run is recorded for the current content, so its tests prove nothing yet`);
+    claims.push(...(unit?.claims || []));
+  }
+  const { rows, unknown } = traceCriteria({ itemId, ...item, claims });
+  for (const n of unknown) warnings.push(`a test claims AC${n}, but ${itemId} has no such criterion`);
+  return { id: item.id, rows, warnings };
+}
+
 /** The verification result for the current content, plus whether it is binding. Used by the hooks and open-pr. */
 export function runVerify(cwd, cfg) {
   const s = snapshot(cwd, cfg);
   const result = verifyShip({
-    cfg, state: readState(cwd), files: s.files, hashes: s.hashes, branchHash: s.branchHash,
+    cfg: { ...cfg, repository: { ...cfg.repository, baseBranch: s.baseName } }, state: readState(cwd), files: s.files, hashes: s.hashes, branchHash: s.branchHash,
     itemId: s.itemId, planExists: s.planExists, baseMissing: s.baseMissing, onBase: s.onBase, base: s.base,
   });
+  if (s.itemId) {
+    const trace = acceptanceTrace(cwd, cfg, s.itemId, s);
+    result.warnings.push(...trace.warnings);
+    for (const r of trace.rows) {
+      result.rows.push({ scope: 'criteria', check: `AC${r.ac}`, status: r.result });
+      if (!r.ok) { result.reasons.push(`AC${r.ac} of ${trace.id} is "${r.result}": a test tagged [${trace.id} AC${r.ac}] has to pass`); result.ok = false; }
+    }
+  }
   return { ...result, enforce: cfg.gates.enforce };
 }
 

@@ -93,7 +93,7 @@ async function run() {
     return warn(`Confluence sync skipped — ${e.message}`);
   }
 
-  const counts = { created: 0, updated: 0, skipped: 0 };
+  const counts = { created: 0, updated: 0, skipped: 0, conflicts: 0 };
   const notes = [];
 
   if (DRY_RUN) info(`(dry run — nothing will be written to ${plan.site})`);
@@ -146,6 +146,13 @@ async function run() {
         // v2 updates are optimistic-locked on the version number, so read the current one
         // rather than trusting the cached value — someone may have edited the page.
         const current = await request('GET', `/pages/${node.pageId}`);
+        // A version other than the one Docket wrote means someone edited the page there.
+        const known = state.pages[node.path]?.version;
+        if (!FORCE && known && current?.version?.number && current.version.number !== known) {
+          counts.conflicts++;
+          notes.push(`${node.path}: the page "${node.title}" was edited in Confluence since the last sync, so it was not overwritten. Copy what you want to keep into the file, then run confluence-apply.mjs --force`);
+          continue;
+        }
         const next = (current?.version?.number ?? node.version ?? 1) + 1;
         const updated = await request('PUT', `/pages/${node.pageId}`, {
           id: node.pageId,
@@ -167,8 +174,8 @@ async function run() {
   saveState(cfg, state);
 
   info(
-    `Confluence sync ${DRY_RUN ? '(dry run) ' : ''}— ${counts.created} created, ${counts.updated} updated, ${counts.skipped} unchanged`,
-  );
+    `Confluence sync ${DRY_RUN ? '(dry run) ' : ''}— ${counts.created} created, ${counts.updated} updated, ${counts.skipped} unchanged` +
+    (counts.conflicts ? `, ${counts.conflicts} left alone (edited in Confluence)` : ''));
   if (plan.orphans.length) {
     warn(`${plan.orphans.length} page(s) in Confluence no longer have a source file. Never deleted automatically — review and remove by hand if intended:`);
     plan.orphans.forEach((o) => console.log(`    - ${o.title} (was ${o.path})`));

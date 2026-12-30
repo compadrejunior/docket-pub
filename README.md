@@ -24,7 +24,7 @@ It is a copy-and-adapt template, not a published package. Copy it into a project
    `exact` or `approx` so a guess can never pollute the calibration.
 4. **One-directional dependencies.** Only `depends_on` is authored; `depended_by` and
    `ready` are computed, so a dependency can't be recorded on one side only.
-5. **Epic taxonomy is strict, not suggestive.** A story whose `epic:` isn't canonical
+5. **Epic taxonomy is strict, not suggestive.** A story whose `parent:` names no epic in `docs/epics/`
    hard-fails generation. The harshness is the point — it's what prevents taxonomy sprawl.
 6. **Integrations are optional and never load-bearing.** Every integration that is
    disabled, unconfigured or unreachable warns and exits cleanly. The local core always
@@ -45,12 +45,20 @@ From Claude Code, run **`/docket-init`**. It detects your git remote, asks what 
 enabled, probes each connection route so you can see what actually works on your machine
 before choosing, writes the configuration and runs the first generation.
 
+### Adopting it into an existing repository
+
+```bash
+node scripts/template/adopt.mjs /path/to/your/repo --dry-run
+node scripts/template/adopt.mjs /path/to/your/repo
+```
+
+Run it from a Docket checkout. It never overwrites your items, epics, plans or configuration: a file of yours that differs stays, with the new version beside it as `<name>.template-new`. Running it again from a newer checkout upgrades the files you have not edited, and `node scripts/doctor.mjs` lists what has drifted. Coming from 1.x, read [docs/UPGRADING.md](docs/UPGRADING.md).
+
 ### Adopting it manually
 
 1. Copy this folder into your project.
 2. Edit `docket.config.json`: set `product.name`, and the integrations you want.
-3. Replace `docs/project/epics.md` with your real epic taxonomy, keeping the
-   `| n | Epic | Capability | Status |` table shape — it's parsed positionally.
+3. Replace the seed files in `docs/epics/` with your own epics, one file each. Their status is computed from their stories.
 4. Delete the four seed stories under `docs/stories/` and write your own. They are examples that
    ship with the template, not real items, so the rule against deleting a story does not apply to
    them; it applies from your first real item on. See
@@ -75,10 +83,10 @@ docs/
     4. ARCHIVED/
   plans/               # authored — one plan per item that changes code or content
   decisions/           # authored — architecture decision records
+  epics/               # authored — one file per epic; status is computed
   LOCATIONS.md         # which documents to read first for a task (start here)
   index.html           # live docs hub (with browse.html and viewer.html)
   project/
-    epics.md           # authored — canonical epic taxonomy
     backlog.md         # authored — the authoring contract
     DASHBOARD.md       # generated
     ROADMAP.md         # generated
@@ -100,7 +108,7 @@ scripts/
   docs-serve.mjs       # local server for the docs hub
 .claude/skills/        # story, story-start, story-done, docket-init, docket-doctor, pm-dashboard,
                        # jira-sync, confluence-sync, comment-issue, open-pr
-.claude/agents/        # code-reviewer, plan-conformance-reviewer (read-only)
+.claude/agents/        # item-reviewer, code-reviewer, plan-conformance-reviewer (read-only)
 .claude/hooks/         # story nudge, branch preflight, ship gate (Node, fail open)
 ```
 
@@ -161,6 +169,7 @@ node scripts/pm/generate-dashboard.mjs        # regenerate every derived artifac
 node scripts/pm/check-docs.mjs                # validate
 node scripts/pm/item-transition.mjs US-003 --to doing   # the only writer of folder, stage and dates
 node scripts/pm/next-id.mjs story             # next unused id, scanning other branches too
+node scripts/pm/update-from-base.mjs          # merge the base branch and regenerate conflicting views
 node scripts/sdlc/check-plan.mjs              # validate plans
 node scripts/sdlc/item-readiness.mjs US-003   # acceptance criteria are well formed
 node scripts/sdlc/gate.mjs status             # what is recorded for the current content

@@ -116,7 +116,8 @@ docket.config.json          # all project configuration; no secrets
 docs/stories/{1. TODO,2. DOING,3. DONE,4. ARCHIVED}/   # authored
 docs/plans/                 # one plan per item that changes code or content; authored
 docs/decisions/             # architecture decision records; authored
-docs/project/               # epics.md and backlog.md authored; the rest generated
+docs/epics/                 # one file per epic; authored, status computed from its stories
+docs/project/               # backlog.md authored; the rest generated
 docs/LOCATIONS.md           # which documents to read first for a task
 docs/index.html, browse.html, viewer.html   # live docs hub (node scripts/docs-serve.mjs)
 docs/integrations/          # setup guides, the config schema, gates.md, the dependency-security pack
@@ -126,10 +127,11 @@ scripts/sdlc/               # plan validator, gates, acceptance-criteria readine
 scripts/security/           # dependency provider resolver and the custom scanner wrapper
 scripts/confluence/         # Confluence planner and executor
 scripts/repo/               # pull request creation
+scripts/template/           # adopt Docket into another repository, or upgrade it
 scripts/doctor.mjs          # route probe
 scripts/docs-serve.mjs      # local server for the docs hub
 .claude/hooks/              # Node hooks: story nudge, branch preflight, ship gate (opt-in: dep-scan)
-.claude/agents/             # code-reviewer, plan-conformance-reviewer (read-only)
+.claude/agents/             # item-reviewer, code-reviewer, plan-conformance-reviewer (read-only)
 .claude/state/              # gate results keyed by content hash; gitignored
 ```
 

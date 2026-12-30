@@ -34,6 +34,8 @@
  *   --allow-blocked                   start an item whose dependencies are not Done
  *   --no-regenerate                   skip the dashboard regeneration
  *   --dry-run                         print what would change and write nothing
+ *   --commit                          commit the item, its plan and the regenerated views, or restore them all on
+ *                                     failure; refused on the base or a protected branch
  *
  * Exit codes: 0 done, 1 bad input or refused transition, 2 blocked by dependencies.
  */
@@ -44,9 +46,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadStories, computeReady, FOLDER_STATUS } from './generate-dashboard.mjs';
 import { loadConfig } from '../lib/config.mjs';
 import { planTransition, writeTransition } from '../lib/transition.mjs';
+import { commitRefusal, otherAuthoredChanges, planFiles, snapshotFiles } from '../lib/commit-transition.mjs';
 import { getField } from '../lib/frontmatter.mjs';
 import { checkPlan } from '../sdlc/check-plan.mjs';
-import { checkReadiness } from '../sdlc/item-readiness.mjs';
+import { checkReadiness, listCriteria } from '../sdlc/item-readiness.mjs';
 import { currentBranch, itemIdFromBranch, itemIdFromPlanFile, normalizeId } from '../sdlc/gate-lib.mjs';
 
 const STATUS_FOLDER = Object.fromEntries(Object.entries(FOLDER_STATUS).map(([folder, status]) => [status, folder]));
@@ -67,7 +70,7 @@ export function isRealDate(s) {
 const VALUE_FLAGS = new Set(['--to', '--stage', '--reason', '--note', '--date', '--started', '--skip']);
 
 export function parseArgs(argv) {
-  const out = { id: null, to: null, stage: null, clearStage: false, reason: '', note: '', date: null, started: null, skip: '', approx: false, reopen: false, allowBlocked: false, regenerate: true, dryRun: false };
+  const out = { id: null, to: null, stage: null, clearStage: false, reason: '', note: '', date: null, started: null, skip: '', approx: false, reopen: false, allowBlocked: false, regenerate: true, dryRun: false, commit: false };
   const rest = [...argv];
   const keys = { '--to': 'to', '--stage': 'stage', '--reason': 'reason', '--note': 'note', '--date': 'date', '--started': 'started', '--skip': 'skip' };
   while (rest.length) {
@@ -85,6 +88,7 @@ export function parseArgs(argv) {
     else if (a === '--allow-blocked') out.allowBlocked = true;
     else if (a === '--no-regenerate') out.regenerate = false;
     else if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--commit') out.commit = true;
     else if (a.startsWith('--')) throw new Error(`unknown flag ${a}`);
     else if (!out.id) out.id = a;
     else throw new Error(`unexpected argument "${a}"`);
@@ -105,7 +109,10 @@ export function stagePreconditions({ targetStage, itemId, raw, cfg, ids, readdir
     const files = fileExists(dir) ? readdir(dir).filter((f) => /_plan\.md$/i.test(f) && itemIdFromPlanFile(f) === wanted) : [];
     if (!files.length) problems.push(`no plan found: write docs/plans/${itemId}_<slug>_plan.md from the plan template first`);
     for (const f of files) {
-      const { errors } = checkPlan({ raw: readFile(join(dir, f), 'utf8'), ids, declaredStacks: cfg.gates.stacks.map((s) => s.name) });
+      // An item with no criteria at all is for item-readiness to report, not for every row of the map.
+      const count = listCriteria(raw).length;
+      const criteriaCounts = new Map(count ? [[itemId, count]] : []);
+      const { errors } = checkPlan({ raw: readFile(join(dir, f), 'utf8'), ids, declaredStacks: cfg.gates.stacks.map((s) => s.name), criteriaCounts });
       for (const e of errors) problems.push(`${f}: ${e}`);
     }
   }
@@ -174,13 +181,30 @@ function main() {
   for (const w of plan.warnings) console.warn(`warn: ${w}`);
   if (args.dryRun) { console.log('dry run: nothing written'); return; }
 
+  let saved = null;
+  if (args.commit) {
+    const plans = planFiles(cfg, item.id);
+    const refusal = commitRefusal(cfg);
+    if (refusal) { console.error(`error: ${refusal}, so --commit is refused and nothing was written`); process.exit(1); }
+    const others = otherAuthoredChanges(cfg, [from, dest]);
+    if (others.length) { console.error(`error: --commit is refused while other items or epics have uncommitted changes, because the regenerated views would include them:\n  - ${others.join('\n  - ')}`); process.exit(1); }
+    saved = snapshotFiles(cfg, [from, dest, ...plans]);
+  }
+  const undo = () => { if (saved) { saved.restore(); console.error('the files were put back as they were'); } };
+
   try { writeTransition({ cwd: cfg.dirs.root, from, dest, text: plan.text, moved: plan.moved }); }
-  catch (e) { console.error(`error: ${e.message}`); process.exit(1); }
+  catch (e) { console.error(`error: ${e.message}`); undo(); process.exit(1); }
 
   if (args.regenerate) {
     const gen = join(dirname(fileURLToPath(import.meta.url)), 'generate-dashboard.mjs');
     const r = spawnSync(process.execPath, [gen], { cwd: cfg.dirs.root, stdio: 'inherit' });
-    if (r.status !== 0) { console.error('error: the file was moved but regeneration failed; run generate-dashboard.mjs'); process.exit(1); }
+    if (r.status !== 0) { console.error(saved ? 'error: regeneration failed' : 'error: the file was moved but regeneration failed; run generate-dashboard.mjs'); undo(); process.exit(1); }
+  }
+  if (saved) {
+    const label = (plan.targetStage || plan.target).replace('-', ' ');
+    try { saved.commit(`docs(${item.id.toLowerCase()}): ${label}`); }
+    catch (e) { console.error(`error: ${e.message}`); undo(); process.exit(1); }
+    console.log(`committed: docs(${item.id.toLowerCase()}): ${label}`);
   }
   console.log('next: node scripts/pm/sync-all.mjs   (validates and syncs the enabled integrations)');
 }

@@ -6,7 +6,7 @@
  * rejects an id whose prefix contradicts its `type`, so an item can never be filed as one
  * kind and numbered as another.
  *
- * Epics are not items. They stay rows in docs/project/epics.md.
+ * Epics are not items. They are files in docs/epics with no status folder (see lib/epics.mjs).
  *
  * Projects can rename or extend the table through `items.types` in docket.config.json.
  */

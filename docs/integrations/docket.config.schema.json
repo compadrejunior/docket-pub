@@ -123,7 +123,7 @@
     "items": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Work item types. Epics are not items; they stay rows in docs/project/epics.md.",
+      "description": "Work item types. Epics are not items; they are files in docs/epics with no status folder.",
       "properties": {
         "types": {
           "type": "object",
@@ -186,6 +186,7 @@
               "lcovPrefix": { "type": "string", "description": "Prefix added to report paths when the report is written relative to a sub-package." },
               "exclude": { "type": "array", "items": { "type": "string" }, "description": "Globs removed from paths, such as build output." },
               "coverageExclude": { "type": "array", "items": { "type": "string" }, "description": "Globs not judged for coverage." },
+              "junit": { "type": ["string", "array"], "items": { "type": "string" }, "description": "JUnit XML reports the unit command writes, as paths or globs. Tests naming [US-003 AC2] are traced to that criterion." },
               "timeoutSeconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 86400, "description": "Time limit for the unit command, 900 by default. A command over the limit is killed and recorded as FAIL." }
             }
           }

@@ -31,7 +31,7 @@ test('size, priority, mvp and epic are checked', () => {
   assert.match(errors, /size "XXL"/);
   assert.match(errors, /priority "urgent"/);
   assert.match(errors, /mvp "maybe"/);
-  assert.match(errors, /epic "Nope" is not canonical/);
+  assert.match(errors, /parent "Nope" is not an epic/);
 });
 
 test('two files with the same id are an error in one folder, and across folders', () => {

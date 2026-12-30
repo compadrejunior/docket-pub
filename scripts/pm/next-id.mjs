@@ -4,6 +4,7 @@
  *
  *   node scripts/pm/next-id.mjs story      # US-005
  *   node scripts/pm/next-id.mjs bug        # BUG-001
+ *   node scripts/pm/next-id.mjs epic       # EP-004
  *
  * "Unused" is wider than "no file in this checkout has it". An id that exists as a story or plan file on
  * another branch that has not merged yet is taken, and so is one that a branch is already named for;
@@ -72,7 +73,7 @@ export function collectUsedIds(cfg, prefixes) {
   // The working tree: file names, and the frontmatter id (a file can be renamed without its id changing).
   const storyFiles = listFiles(cfg.dirs.stories);
   const planFiles = listFiles(cfg.dirs.plans);
-  for (const id of idsFromPaths([...storyFiles, ...planFiles], prefixes)) used.add(id);
+  for (const id of idsFromPaths([...storyFiles, ...planFiles, ...listFiles(cfg.dirs.epics)], prefixes)) used.add(id);
   const known = new RegExp(`^(?:${prefixes.join('|')})-\\d+$`, 'i');
   for (const f of storyFiles) {
     try {
@@ -94,8 +95,9 @@ export function collectUsedIds(cfg, prefixes) {
 
   const storiesRel = cfg.paths.stories;
   const plansRel = `${cfg.paths.docs}/plans`;
+  const epicsRel = `${cfg.paths.docs}/epics`;
   for (const ref of all.slice(0, MAX_REFS)) {
-    const tree = spawnSync('git', ['-c', 'core.quotepath=off', 'ls-tree', '-r', '--name-only', ref, '--', storiesRel, plansRel], { cwd: cfg.dirs.root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const tree = spawnSync('git', ['-c', 'core.quotepath=off', 'ls-tree', '-r', '--name-only', ref, '--', storiesRel, plansRel, epicsRel], { cwd: cfg.dirs.root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     if (tree.status === 0) for (const id of idsFromPaths(tree.stdout.split('\n').filter(Boolean), prefixes)) used.add(id);
   }
   return { used, notes };
@@ -104,12 +106,14 @@ export function collectUsedIds(cfg, prefixes) {
 function main() {
   const type = process.argv[2];
   const cfg = loadConfig(process.cwd());
-  const T = itemTypes(cfg.items.types);
+  // Epics are not items, but their ids are handed out the same way.
+  const table = { ...cfg.items.types, epic: { prefix: 'EP' } };
+  const T = itemTypes(table);
   if (!type || !T.names.includes(type)) {
     console.error(`usage: node scripts/pm/next-id.mjs <${T.names.join('|')}>`);
     process.exit(1);
   }
-  const prefixes = T.names.map((n) => cfg.items.types[n].prefix);
+  const prefixes = T.names.map((n) => table[n].prefix);
   const { used, notes } = collectUsedIds(cfg, prefixes);
   for (const n of notes) console.warn(`warn: ${n}`);
   console.log(T.nextId(type, used));
