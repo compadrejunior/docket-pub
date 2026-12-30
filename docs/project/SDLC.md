@@ -7,7 +7,7 @@ each frontmatter field live in [backlog.md](backlog.md), and the agent-facing ru
 ## The shape of it
 
 ```
-epics.md ──┐
+epics ─────┐
            ├──> story files ──> generator ──> dashboard / roadmap / backlog
 git repo ──┘         │                              │
                      └──────────> Jira <────────────┘
@@ -28,18 +28,16 @@ remain as shortcuts held to the same rules.
 
 ## 1. Define the epic taxonomy
 
-`docs/project/epics.md` holds the canonical epic list as a positional table:
-`| n | Epic | Business capability | Status |`. Every story must name one of these epics
-exactly, or generation fails.
+Each epic is a file, `docs/epics/EP-001_<slug>.md`, with a unique title and the business capability it delivers. Every story names its epic by id in `parent:`, or generation fails.
 
-That strictness is deliberate. Free-text epics drift into near-duplicates — "Reporting",
-"Reports", "Reporting & Analytics" — and once they do, no rollup means anything. Adding an
-epic should be a decision, so it is an edit to this file.
+That strictness is deliberate. Free-text epics drift into near-duplicates — "Reporting", "Reports", "Reporting & Analytics" — and once they do, no rollup means anything. Adding an epic should be a decision, so it is a new file.
+
+Nobody sets an epic's status: it is computed from its stories (see [backlog.md](backlog.md#epics)), and an override has to say why.
 
 ## 2. Write the story
 
 A new item starts in `docs/stories/1. TODO/` with complete frontmatter: `id`, `type`, `title`,
-`epic`, `size`, `priority`, `mvp`, and `depends_on` if it needs something first. A story is
+`parent`, `size`, `priority`, `mvp`, and `depends_on` if it needs something first. A story is
 `US-`, a bug `BUG-`, a task `TK-`, and `node scripts/pm/next-id.mjs <type>` hands out the next
 free number. The story template under `.claude/skills/story/references/` pairs every acceptance
 criterion with exactly one Gherkin scenario.
@@ -163,7 +161,7 @@ all.
 | Authored by a person | Generated |
 |---|---|
 | `docs/stories/**/*.md` frontmatter and body | `DASHBOARD.md`, `ROADMAP.md` |
-| `docs/project/epics.md` | `dashboard.html`, `backlog.html`'s inline CSV |
+| `docs/epics/*.md` | `dashboard.html`, `backlog.html`'s inline CSV |
 | `docs/project/backlog.md` | `metrics/*.csv` |
 | `docket.config.json` | `jira/state.json`, `confluence/state.json` |
 

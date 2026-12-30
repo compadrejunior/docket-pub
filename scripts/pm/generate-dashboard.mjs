@@ -2,7 +2,7 @@
 /**
  * Docket project dashboard generator.
  * Derives the business-facing management view from the story folders + frontmatter.
- * Source of truth: docs/stories/<status folder>/*.md and docs/project/epics.md.
+ * Source of truth: docs/stories/<status folder>/*.md and docs/epics/*.md.
  *
  * Writes (all business altitude — no code/tech terms):
  *   docs/project/DASHBOARD.md
@@ -23,6 +23,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from '../lib/config.mjs';
 import { getField, splitFrontmatter } from '../lib/frontmatter.mjs';
+import { readEpicFiles, validateEpics, capabilityStatus, DERIVED_STATUSES } from '../lib/epics.mjs';
 
 // ============================================================================
 // CONFIG — everything project-specific lives in docket.config.json, which
@@ -36,7 +37,7 @@ const PRODUCT_NAME = CONFIG.product.name;
 const STORIES = CONFIG.dirs.stories;
 const PROJECT = CONFIG.dirs.project;
 const METRICS = CONFIG.dirs.metrics;
-const EPICS_MD = CONFIG.dirs.epicsMd;
+const EPICS = CONFIG.dirs.epics;
 
 // Status folder names → derived `status` value. Folder location IS status — exact
 // casing/spacing matters, since these are literal directory names under docs/stories/.
@@ -105,24 +106,29 @@ function businessTitle(t) {
 // Mermaid-safe label (no colons/semis/brackets/newlines)
 const mmLabel = (t) => businessTitle(t).replace(/[:;#\[\]<>|]/g, ' ').replace(/\s{2,}/g, ' ').trim();
 
-// ---- parse epics.md canonical table ----
-// Format contract (undeclared elsewhere, so documented here): a markdown table shaped
-//   | n | Epic | Capability | Status |
-// parsed POSITIONALLY, not by column name — column headers can say anything, but the
-// four cells of each data row must appear in this order.
+// ---- epics ----
+/** title -> {id, capability, override, ...}, in id order. */
 export function loadEpics() {
-  const md = readFileSync(EPICS_MD, 'utf8');
-  const epics = new Map(); // epic -> {capability, status}
-  for (const line of md.split('\n')) {
-    const m = line.match(/^\|\s*\d+\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|/);
-    if (m) epics.set(m[1].trim(), { capability: m[2].trim(), status: m[3].trim() });
+  const files = readEpicFiles(EPICS);
+  if (!files.length) {
+    const hint = existsSync(CONFIG.dirs.epicsMd) ? ' Upgrade with: node scripts/pm/migrate-epics.mjs' : '';
+    throw new Error(`no epic files in ${CONFIG.paths.docs}/epics.${hint}`);
   }
-  if (!epics.size) throw new Error('Could not parse canonical epics from epics.md');
-  return epics;
+  const errors = validateEpics(files);
+  if (errors.length) throw new Error(`invalid epics:\n  - ${errors.join('\n  - ')}`);
+  return new Map(files.map((e) => [e.title, e]));
+}
+
+/** title -> the same, plus the status shown: the override when there is one, otherwise what the stories add up to. */
+function withStatus(epics, stories) {
+  return new Map([...epics].map(([name, meta]) => {
+    const computed = capabilityStatus(stories.filter((s) => s.epic === name));
+    return [name, { ...meta, computed, status: meta.override || computed }];
+  }));
 }
 
 // ---- parse a story file's frontmatter ----
-function parseStory(folder, name) {
+function parseStory(folder, name, epicTitles) {
   const raw = readFileSync(join(STORIES, folder, name), 'utf8');
   if (!splitFrontmatter(raw)) return null;
   // One frontmatter reader for the whole toolchain (scripts/lib/frontmatter.mjs), so the dashboard and the
@@ -141,7 +147,10 @@ function parseStory(folder, name) {
     // Optional sub-state inside the folder; only item-transition.mjs writes it.
     stage: get('stage').toLowerCase(),
     title: get('title'),
-    epic: get('epic'),
+    // The views use the epic's title. An unknown id is kept as written, so the validator can name it.
+    parent: get('parent').toUpperCase(),
+    epic: epicTitles.get(get('parent').toUpperCase()) ?? get('parent'),
+    legacyEpic: get('epic'),
     size: (get('size') || 'M').toUpperCase(),
     priority: (get('priority') || 'unset').toLowerCase(),
     mvp: get('mvp').toLowerCase(),
@@ -154,11 +163,12 @@ function parseStory(folder, name) {
 
 export function loadStories() {
   const out = [];
+  const epicTitles = new Map(readEpicFiles(EPICS).map((e) => [e.id, e.title]));
   for (const folder of Object.keys(FOLDER_STATUS)) {
     let entries; try { entries = readdirSync(join(STORIES, folder)); } catch { continue; }
     for (const name of entries) {
       if (!name.toLowerCase().endsWith('.md')) continue;
-      const s = parseStory(folder, name);
+      const s = parseStory(folder, name, epicTitles);
       if (s) out.push(s);
     }
   }
@@ -203,7 +213,7 @@ function calibrate(list) {
 }
 
 function main() {
-  const epicsMeta = loadEpics();
+  let epicsMeta = loadEpics();
   const everyItem = loadStories();
 
   // validate epics, across every item type
@@ -226,6 +236,8 @@ function main() {
   const donePts = pts(active.filter((s) => s.status === 'done'));
   const pctCount = active.length ? Math.round((counts.done / active.length) * 100) : 0;
   const pctPts = totalPts ? Math.round((donePts / totalPts) * 100) : 0;
+
+  epicsMeta = withStatus(epicsMeta, stories);
 
   // ---- cycle-time calibration (exact-dated DONE only), per type ----
   const calib = calibrate(stories);
@@ -347,7 +359,7 @@ function writeDashboard({ counts, active, pctCount, pctPts, donePts, totalPts, b
     L.push('', `_Only stories with observed (\`exact\`) dates are counted; backfilled (\`approx\`) dates are excluded so estimates stay honest. A size switches from default to observed once it has ≥${CALIBRATION_SAMPLE_THRESHOLD} samples. **Days/point** is the story-point estimation baseline: it starts at the flat one-day-per-point assumption and recalibrates to the observed ratio (median days ÷ baseline points) as real \`started\`/\`completed\` dates accumulate. Use it to sanity-check the \`size:\` you assign to a new story._`, '');
   }
 
-  L.push('---', '', '_Derived from `docs/stories/` + `docs/project/epics.md`._');
+  L.push('---', '', '_Derived from `docs/stories/` + `docs/epics/`._');
   writeFileSync(join(PROJECT, 'DASHBOARD.md'), L.join('\n') + '\n');
 }
 
@@ -362,11 +374,8 @@ function writeRoadmap({ stories, epicsMeta, daysFor, calib }) {
   L.push('|-------------------|-------|');
   const byStatus = new Map();
   for (const [epic, meta] of epicsMeta) { if (!byStatus.has(meta.status)) byStatus.set(meta.status, []); byStatus.get(meta.status).push(epic); }
-  // Sort order is derived from the status strings' first-appearance order in epics.md,
-  // not a hardcoded array — so any status vocabulary a project uses just works, and
-  // there's nothing to keep in sync by hand. (A hardcoded array silently drops any
-  // status string not in it, with no error — this avoids that failure mode entirely.)
-  const order = [...new Set([...epicsMeta.values()].map((meta) => meta.status))];
+  // Computed statuses come first, in a fixed order; overrides may say anything and follow them, so none is dropped.
+  const order = [...new Set([...DERIVED_STATUSES, ...[...epicsMeta.values()].map((meta) => meta.status)])];
   for (const st of [...byStatus.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b))) {
     L.push(`| ${st} | ${byStatus.get(st).join(', ')} |`);
   }
@@ -472,7 +481,7 @@ td.num{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 </div>
 <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Progress by epic</h3>
 <table><thead><tr><th>Epic</th><th>Capability</th><th>Progress (effort)</th><th class="num">Done</th></tr></thead><tbody>${epicRows}</tbody></table>
-<p class="foot">Derived from docs/stories/ + docs/project/epics.md. Refresh with <code>/pm-dashboard</code>.</p>
+<p class="foot">Derived from docs/stories/ + docs/epics/. Refresh with <code>/pm-dashboard</code>.</p>
 </div></body></html>`;
   writeFileSync(join(PROJECT, 'dashboard.html'), html);
 }

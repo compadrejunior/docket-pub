@@ -101,8 +101,9 @@ test('a story edited in Jira is left alone until --force', () => {
   try {
     for (const f of ['1. TODO', '2. DOING', '3. DONE', '4. ARCHIVED']) mkdirSync(join(dir, 'docs', 'stories', f), { recursive: true });
     mkdirSync(join(dir, 'docs', 'project'), { recursive: true });
-    writeFileSync(join(dir, 'docs', 'project', 'epics.md'), '| n | Epic | Capability | Status |\n|---|---|---|---|\n| 1 | Reporting | Reports | Planned |\n');
-    const story = (text) => writeFileSync(join(dir, 'docs', 'stories', '1. TODO', 'US-001_a.md'), `---\nid: US-001\ntitle: "A"\nepic: Reporting\nsize: S\npriority: medium\nmvp: no\n---\n\n${text}\n`);
+    mkdirSync(join(dir, 'docs', 'epics'), { recursive: true });
+  writeFileSync(join(dir, 'docs', 'epics', 'EP-001_a.md'), '---\nid: EP-001\ntitle: Reporting\n---\n');
+    const story = (text) => writeFileSync(join(dir, 'docs', 'stories', '1. TODO', 'US-001_a.md'), `---\nid: US-001\ntitle: "A"\nparent: EP-001\nsize: S\npriority: medium\nmvp: no\n---\n\n${text}\n`);
     story('first');
     writeFileSync(join(dir, 'docket.config.json'), JSON.stringify({ jira: { enabled: true, site: 'example.atlassian.net', projectKey: 'J' } }));
     writeFileSync(join(dir, 'stub.mjs'), JIRA_STUB);

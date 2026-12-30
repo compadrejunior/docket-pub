@@ -24,7 +24,7 @@ It is a copy-and-adapt template, not a published package. Copy it into a project
    `exact` or `approx` so a guess can never pollute the calibration.
 4. **One-directional dependencies.** Only `depends_on` is authored; `depended_by` and
    `ready` are computed, so a dependency can't be recorded on one side only.
-5. **Epic taxonomy is strict, not suggestive.** A story whose `epic:` isn't canonical
+5. **Epic taxonomy is strict, not suggestive.** A story whose `parent:` names no epic in `docs/epics/`
    hard-fails generation. The harshness is the point — it's what prevents taxonomy sprawl.
 6. **Integrations are optional and never load-bearing.** Every integration that is
    disabled, unconfigured or unreachable warns and exits cleanly. The local core always
@@ -49,8 +49,7 @@ before choosing, writes the configuration and runs the first generation.
 
 1. Copy this folder into your project.
 2. Edit `docket.config.json`: set `product.name`, and the integrations you want.
-3. Replace `docs/project/epics.md` with your real epic taxonomy, keeping the
-   `| n | Epic | Capability | Status |` table shape — it's parsed positionally.
+3. Replace the seed files in `docs/epics/` with your own epics, one file each. Their status is computed from their stories.
 4. Delete the four seed stories under `docs/stories/` and write your own. They are examples that
    ship with the template, not real items, so the rule against deleting a story does not apply to
    them; it applies from your first real item on. See
@@ -75,10 +74,10 @@ docs/
     4. ARCHIVED/
   plans/               # authored — one plan per item that changes code or content
   decisions/           # authored — architecture decision records
+  epics/               # authored — one file per epic; status is computed
   LOCATIONS.md         # which documents to read first for a task (start here)
   index.html           # live docs hub (with browse.html and viewer.html)
   project/
-    epics.md           # authored — canonical epic taxonomy
     backlog.md         # authored — the authoring contract
     DASHBOARD.md       # generated
     ROADMAP.md         # generated

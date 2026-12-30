@@ -10,9 +10,9 @@
  *
  * Status is intentionally NOT written (the folder is the source of truth).
  *
- * `epic:` cannot be safely guessed — it's backfilled as an empty placeholder, which
+ * `parent:` cannot be safely guessed — it's backfilled as an empty placeholder, which
  * `check-docs.mjs` will then flag as missing/non-canonical. Fill in a real epic from
- * docs/project/epics.md before running the generator.
+ * docs/epics/ before running the generator.
  *
  * Idempotent — re-running only fills in still-missing keys.
  *
@@ -29,7 +29,7 @@ const DRY = process.argv.includes('--dry');
 const SCHEMA_DEFAULTS = {
   id: '',
   title: '',
-  epic: '',
+  parent: '',
   size: 'M',
   priority: 'unset',
   mvp: '',

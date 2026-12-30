@@ -28,10 +28,35 @@
    transition) vs `approx` (backfilled) so guesses can't pollute the calibration.
 4. **One-directional dependencies.** Only `depends_on` is authored (a story lists what it needs first);
    `depended_by` is always computed as the inverse, never written by hand.
-5. **Epic taxonomy is strict, not suggestive.** A story whose `epic:` doesn't match a canonical name in
-   `epics.md` hard-fails generation. This is what prevents taxonomy sprawl.
+5. **Epic taxonomy is strict, not suggestive.** A story whose `parent:` names no epic in `docs/epics/`
+   hard-fails generation. This is what prevents taxonomy sprawl.
 
 ---
+
+## Epics
+
+One file per epic, `docs/epics/EP-001_<slug>.md`, with `id`, `type: epic`, `title` (unique), `capability`, and the optional `status_override` with its required `status_reason`. Get the next id from `node scripts/pm/next-id.mjs epic`. An epic has no status folder: its status is computed from its stories, leaving out archived ones.
+
+| Status | When |
+|---|---|
+| Shipped | every story is Done |
+| In progress | a story is in DOING |
+| Partial | some are Done, none is in DOING |
+| Not built | none is Done or in DOING |
+| No stories | it has none |
+
+An override replaces the computed status in every view, and the validator warns while the two differ. A project upgrading from the `epics.md` table runs `node scripts/pm/migrate-epics.mjs`.
+
+## Sizing scale (T-shirt → points)
+
+Stories are sized S/M/L/XL. Points feed effort-weighted completion % and the roadmap timeline.
+
+| Size | Points | Rule of thumb |
+|------|--------|---------------|
+| **S** | 1 | Small, self-contained tweak (copy, color, single field, small fix) |
+| **M** | 3 | A normal feature story (one screen/flow or one endpoint set) |
+| **L** | 5 | Cross-cutting or multi-part feature (several screens + backend) |
+| **XL** | 8 | Large initiative slice (new subsystem, deep cross-stack change) |
 
 ## Authoring a story
 
@@ -42,7 +67,7 @@ Everything the backlog and dashboard need lives in the YAML frontmatter:
 id: US-003                   # US- story, BUG- bug or TK- task; the prefix must match type
 type: story                  # story | bug | task (empty means story)
 title: "Add CSV export"
-epic: Reporting              # MUST be canonical — see epics.md
+parent: EP-003               # the epic's id — see docs/epics/
 size: S                      # S | M | L | XL  → points 1 | 3 | 5 | 8
 priority: medium             # high | medium | low | unset
 mvp: no                      # yes | no | (empty)
@@ -72,7 +97,7 @@ story body; the validator rejects it, because a body that restates its status in
   `depends_on`. You never write it, so it can never be one-sided. A long `depended_by` list marks a bottleneck:
   shipping that story unblocks everything listed.
 
-Likewise **`points`** (from `size`), **`epic_no`** (from `epics.md`), **`ready`** (every dependency is Done) and **`status`** (from the folder) are derived — they exist in the CSV but are never authored.
+Likewise **`points`** (from `size`), **`epic`** and **`epic_no`** (from the `parent` epic), **`ready`** (every dependency is Done) and **`status`** (from the folder) are derived — they exist in the CSV but are never authored.
 
 ### Ready/Blocked
 
@@ -113,7 +138,7 @@ Full detail, including the one-time Jira admin setup, is in [../integrations/jir
 ## Onboarding a new story file
 
 If a story file predates the frontmatter convention (no `---` block, or missing keys), run
-`node scripts/pm/add-frontmatter.mjs` first — it backfills missing keys with placeholders (`epic:` is left
+`node scripts/pm/add-frontmatter.mjs` first — it backfills missing keys with placeholders (`parent:` is left
 empty since it can't be safely guessed) without touching keys that already exist. Fill in the placeholders
 by hand, then run the generator and validator as above.
 

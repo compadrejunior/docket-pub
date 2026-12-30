@@ -20,10 +20,10 @@ export function commitRefusal(cfg) {
   return null;
 }
 
-/** Uncommitted changes to other items or the epic list, which would leak into the regenerated views. */
+/** Uncommitted changes to other items or epics, which would leak into the regenerated views. */
 export function otherAuthoredChanges(cfg, itemPaths) {
   const own = new Set(itemPaths.map((p) => rel(cfg, p)));
-  const r = git(cfg.dirs.root, 'status', '--porcelain', '-z', '--untracked-files=all', '--no-renames', '--', rel(cfg, cfg.dirs.stories), rel(cfg, cfg.dirs.epicsMd));
+  const r = git(cfg.dirs.root, 'status', '--porcelain', '-z', '--untracked-files=all', '--no-renames', '--', rel(cfg, cfg.dirs.stories), rel(cfg, cfg.dirs.epics));
   return r.stdout.split('\0').filter(Boolean).map((line) => line.slice(3)).filter((p) => !own.has(p));
 }
 

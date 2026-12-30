@@ -3,7 +3,7 @@ name: pm-dashboard
 description: >
   Regenerates every derived project artifact in docs/project/ — DASHBOARD.md, ROADMAP.md,
   dashboard.html, backlog.html and docs/project/metrics/*.csv — from the story backlog
-  (docs/stories/**/*.md frontmatter) and docs/project/epics.md, validates the result, and
+  (docs/stories/**/*.md frontmatter) and docs/epics/*.md, validates the result, and
   then syncs whichever integrations are enabled. Use whenever a story moves between status
   folders (1. TODO / 2. DOING / 3. DONE / 4. ARCHIVED), when frontmatter changes (epic,
   size, priority, depends_on, started/completed dates), or when the user asks to "update
@@ -15,11 +15,11 @@ description: >
 
 Regenerates every derived artifact under `docs/project/` from the one authored source of
 truth: each story's YAML frontmatter under `docs/stories/{1. TODO,2. DOING,3. DONE,4.
-ARCHIVED}/`, plus the canonical epic list in `docs/project/epics.md`.
+ARCHIVED}/`, plus the epics in `docs/epics/`.
 
 **Never hand-edit** `DASHBOARD.md`, `ROADMAP.md`, `dashboard.html`, `backlog.html`'s inline
 CSV, or anything under `docs/project/metrics/`. If a number looks wrong, fix the story
-frontmatter or `epics.md` and regenerate. Patching the output does not survive the next
+frontmatter or the epic file and regenerate. Patching the output does not survive the next
 run, and the validator cannot tell a hand-edit from staleness anyway, so both are rejected.
 
 The full authoring contract — the frontmatter schema, dependency rules, when to stamp
@@ -84,12 +84,11 @@ show Done before the change is merged.
 
 ## Derived, never authored
 
-Status comes from the folder. `points` come from `size`. `epic_no` comes from the order in
-`epics.md`. `depended_by` is the exact inverse of every `depends_on`, so a dependency can
+Status comes from the folder. `points` come from `size`. `epic` and `epic_no` come from the `parent` epic. `depended_by` is the exact inverse of every `depends_on`, so a dependency can
 never be recorded on one side only. `ready` is computed: a story is Ready when every story
 it depends on is Done, and Blocked otherwise.
 
-A story whose `epic:` is not canonical aborts generation with a non-zero exit. Fix the
+A story whose `parent:` names no epic aborts generation with a non-zero exit. Fix the
 story, not the generator — that strictness is what stops the taxonomy from sprawling.
 
 ## Related

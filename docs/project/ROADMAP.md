@@ -1,17 +1,18 @@
 # Docket — Roadmap & Timeline
 
-> **Generated 2026-10-30.** Delivered work with tracked dates is shown on the timeline; remaining work is projected forward. Do not edit by hand.
+> **Generated 2026-12-30.** Delivered work with tracked dates is shown on the timeline; remaining work is projected forward. Do not edit by hand.
 
 ## Business capability status
 
 | Capability status | Epics |
 |-------------------|-------|
-| 🔧 In progress | Onboarding, Core Workflow |
-| ❌ Not built | Reporting |
+| Shipped | Onboarding |
+| In progress | Core Workflow |
+| Not built | Reporting |
 
 ## Forward plan
 
-> **Basis:** durations are **default** point-per-day estimates (no completed stories have tracked dates yet). Single-team sequential assumption starting 2026-10-30. This is a projection, not a commitment.
+> **Basis:** durations are **default** point-per-day estimates (no completed stories have tracked dates yet). Single-team sequential assumption starting 2026-12-30. This is a projection, not a commitment.
 
 ```mermaid
 gantt
@@ -19,9 +20,9 @@ gantt
     axisFormat %b %d
     title Remaining work (projected)
     section Core Workflow
-    Build primary dashboard view (L) :active, 2026-10-30, 2026-11-04
+    Build primary dashboard view (L) :active, 2026-12-30, 2027-01-04
     section Reporting
-    Add CSV export (S) :2026-11-04, 2026-11-05
+    Add CSV export (S) :2027-01-04, 2027-01-05
 ```
 
 ## Delivered timeline (tracked dates only)

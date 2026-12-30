@@ -1,7 +1,7 @@
 ---
 name: jira-sync
 description: >
-  Pushes the local epic and story backlog (docs/project/epics.md + docs/stories/**/*.md)
+  Pushes the local epic and story backlog (docs/epics/*.md + docs/stories/**/*.md)
   to the configured Jira project, creating missing issues, updating changed ones, applying
   status transitions, syncing depends_on as Blocks links, and setting priority, story
   points, the MVP flag and the computed Ready flag. Runs through whichever route is

@@ -7,7 +7,7 @@
  *
  * Fails (exit 1) when:
  *   - a story has no frontmatter, or is missing id / title / epic / size
- *   - `epic:` is not canonical (not in docs/project/epics.md)
+ *   - `parent:` names no epic in docs/epics, or an epic file is invalid or a title or id is used twice
  *   - `size:` is not S/M/L/XL, or `priority:` is not high/medium/low/unset, or `mvp:` is not yes/no/empty
  *   - the id prefix contradicts `type:` (US- story, BUG- bug, TK- task)
  *   - `stage:` is not one the folder allows (for example `building` in TODO)
@@ -24,6 +24,7 @@ import { join } from 'node:path';
 import { loadStories, loadEpics, backlogCsvText, injectCsvIntoHtml, FOLDER_STATUS } from './generate-dashboard.mjs';
 import { loadConfig } from '../lib/config.mjs';
 import { validateStories } from '../lib/validate-stories.mjs';
+import { capabilityStatus } from '../lib/epics.mjs';
 
 const CWD = process.cwd();
 const CONFIG = loadConfig(CWD);
@@ -57,6 +58,11 @@ for (const folder of FOLDERS) {
 
 const { errors, warnings, uniqueIds } = validateStories({ stories, epicsMeta, itemTypeTable: CONFIG.items.types, bodies });
 errors.push(...extraErrors);
+// An override that disagrees with the stories is allowed, but it should not be forgotten.
+for (const [title, epic] of epicsMeta) {
+  const computed = capabilityStatus(stories.filter((s) => s.type === 'story' && s.epic === title));
+  if (epic.override && epic.override !== computed) warnings.push(`epics/${epic.file}: status_override "${epic.override}" differs from "${computed}", which its stories add up to (reason: ${epic.reason})`);
+}
 
 // ---- backlog.csv (and the copy inlined in backlog.html) must match what the generator would emit ----
 const norm = (s) => s.replace(/\r\n/g, '\n');
