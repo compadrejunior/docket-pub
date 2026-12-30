@@ -34,16 +34,17 @@ export function readEpicFiles(dir) {
 
 export function validateEpics(epics) {
   const errors = [];
-  const seen = { id: new Map(), title: new Map() };
+  const seen = { id: new Map(), title: new Map(), integrationBranch: new Map() };
   for (const e of epics) {
     const at = `epics/${e.file}`;
     if (!e.hasFrontmatter) { errors.push(`${at}: no YAML frontmatter`); continue; }
     if (!EPIC_ID.test(e.id)) errors.push(`${at}: id "${e.id}" is not of the form EP-001`);
     if (!e.title) errors.push(`${at}: missing "title:"`);
     if (e.override && !e.reason) errors.push(`${at}: status_override needs a status_reason`);
-    for (const key of ['id', 'title']) {
+    if (e.integrationBranch && !/^(?!-)[\w./-]+$/.test(e.integrationBranch)) errors.push(`${at}: integration_branch "${e.integrationBranch}" is not a branch name`);
+    for (const key of ['id', 'title', 'integrationBranch']) {
       if (!e[key]) continue;
-      if (seen[key].has(e[key])) errors.push(`${at}: ${key} "${e[key]}" is already used by epics/${seen[key].get(e[key])}`);
+      if (seen[key].has(e[key])) errors.push(`${at}: ${key === 'integrationBranch' ? 'integration_branch' : key} "${e[key]}" is already used by epics/${seen[key].get(e[key])}`);
       else seen[key].set(e[key], e.file);
     }
   }

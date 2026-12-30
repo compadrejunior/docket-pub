@@ -4,6 +4,10 @@ Finish an item whose pull request has merged, and recommend what to pick up next
 
 The item is already in `3. DONE`: it travelled there inside its pull request. What remains is to confirm the merge and let the integrations catch up.
 
+## Items of an epic with an integration branch
+
+A merge into the integration branch delivers nothing to the base branch yet. Confirm the merge, do not run the sync, and say that Jira and Confluence follow when the epic's own pull request merges. Run the steps below once, after that merge.
+
 ## Steps
 
 1. Find the pull request. The ship stage recorded the branch name in the item's Status History ("Shipped on branch ..."). With GitHub, ask `gh pr list --state merged --head <branch>`; on another provider use that provider's equivalent. If the pull request is still open, or was closed without merging, say so and stop. Syncing Jira to Done before the change lands records a Done that is not true.

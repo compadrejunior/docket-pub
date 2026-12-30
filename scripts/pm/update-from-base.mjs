@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Bring the current branch up to date with the base branch.
+ * Bring the current branch up to date with the branch it will merge into: the base branch, or its epic's integration
+ * branch.
  *
  *   node scripts/pm/update-from-base.mjs
  *
@@ -16,6 +17,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../lib/config.mjs';
 import { generatedFiles } from '../lib/generated.mjs';
+import { branchTarget } from '../lib/integration-branch.mjs';
+import { currentBranch } from '../sdlc/gate-lib.mjs';
 import { git, commitRefusal } from '../lib/commit-transition.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -25,11 +28,12 @@ const root = cfg.dirs.root;
 const fail = (message) => { console.error(`error: ${message}`); process.exit(1); };
 const abort = (message) => { git(root, 'merge', '--abort'); fail(`${message}\nThe merge was aborted and the branch is as it was.`); };
 
-const refusal = commitRefusal(cfg);
+// Bringing the base into an integration branch is how that branch stays mergeable, so it is allowed there.
+const refusal = commitRefusal(cfg, { allowIntegration: true });
 if (refusal) fail(`${refusal}, so nothing is merged into it here`);
 if (git(root, 'status', '--porcelain', '--untracked-files=no').stdout.trim()) fail('there are uncommitted changes; commit them first');
 
-const base = cfg.repository.baseBranch.replace(/^origin\//, '');
+const base = branchTarget(cfg, currentBranch(root)).base.replace(/^origin\//, '');
 if (git(root, 'remote', 'get-url', 'origin').status === 0 && git(root, 'fetch', '-q', 'origin', base).status !== 0) {
   console.log(`warning: could not fetch "${base}" from origin, so the local copy is used`);
 }
