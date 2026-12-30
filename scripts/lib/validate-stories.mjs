@@ -31,7 +31,7 @@ const RESTATEMENTS = [
   [/^stage$/, (s, v) => !!s.stage && v === norm(s.stage)],
   [/^type$/, (s, v) => v === norm(s.type)],
   [/^priority$/, (s, v) => v === norm(s.priority)],
-  [/^epic$/, (s, v) => v === norm(s.epic)],
+  [/^(epic|parent)$/, (s, v) => v === norm(s.epic) || v === norm(s.parent)],
   [/^size$/, (s, v) => v === norm(s.size)],
   [/^task id$/, (s, v) => v === norm(s.id)],
   [/^(depends on|depends_on|depended by|dependent of|parent\s*\/?\s*depends on)$/, () => true],
@@ -78,8 +78,9 @@ export function validateStories({ stories, epicsMeta, itemTypeTable, bodies = ne
     const at = s.file;
     if (!s.id) errors.push(`${at}: missing "id:" in frontmatter`);
     if (!s.title) errors.push(`${at}: missing "title:" in frontmatter`);
-    if (!s.epic) errors.push(`${at}: missing "epic:" in frontmatter`);
-    else if (!epicsMeta.has(s.epic)) errors.push(`${at}: epic "${s.epic}" is not canonical (see docs/project/epics.md)`);
+    if (!s.epic && s.legacyEpic) errors.push(`${at}: "epic:" was replaced by "parent:"; run node scripts/pm/migrate-epics.mjs`);
+    else if (!s.epic) errors.push(`${at}: missing "parent:" in frontmatter`);
+    else if (!epicsMeta.has(s.epic)) errors.push(`${at}: parent "${s.epic}" is not an epic in docs/epics`);
     if (s.id) {
       const problem = T.checkIdType(s.id, s.type);
       if (problem) errors.push(`${at}: ${problem}`);

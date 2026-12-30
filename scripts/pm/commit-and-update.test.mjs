@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const item = (id) => `---\nid: ${id}\ntitle: "T ${id}"\nepic: Reporting\nsize: S\npriority: medium\nmvp: no\nstarted:\ncompleted:\ndate_confidence: approx\n---\n\n# ${id}\n`;
+const item = (id) => `---\nid: ${id}\ntitle: "T ${id}"\nparent: EP-001\nsize: S\npriority: medium\nmvp: no\nstarted:\ncompleted:\ndate_confidence: approx\n---\n\n# ${id}\n`;
 
 function repo() {
   const dir = mkdtempSync(join(tmpdir(), 'docket-commit-'));
@@ -13,7 +13,8 @@ function repo() {
   const node = (script, ...args) => spawnSync(process.execPath, [resolve(import.meta.dirname, script), ...args], { cwd: dir, encoding: 'utf8' });
   for (const f of ['1. TODO', '2. DOING', '3. DONE', '4. ARCHIVED']) mkdirSync(join(dir, 'docs', 'stories', f), { recursive: true });
   mkdirSync(join(dir, 'docs', 'project'), { recursive: true });
-  writeFileSync(join(dir, 'docs', 'project', 'epics.md'), '| n | Epic | Capability | Status |\n|---|---|---|---|\n| 1 | Reporting | Reports | Planned |\n');
+  mkdirSync(join(dir, 'docs', 'epics'), { recursive: true });
+  writeFileSync(join(dir, 'docs', 'epics', 'EP-001_a.md'), '---\nid: EP-001\ntitle: Reporting\n---\n');
   writeFileSync(join(dir, 'docs', 'stories', '1. TODO', 'US-001_a.md'), item('US-001'));
   writeFileSync(join(dir, 'docs', 'stories', '1. TODO', 'US-002_b.md'), item('US-002'));
   assert.equal(node('generate-dashboard.mjs').status, 0);

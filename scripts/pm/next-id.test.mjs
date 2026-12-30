@@ -108,7 +108,7 @@ test('outside a git repository it still answers from the working tree, with a wa
 test('an unknown type is a usage error', () => {
   const p = project();
   try {
-    const r = p.next('epic');
+    const r = p.next('milestone');
     assert.equal(r.status, 1);
     assert.match(r.stderr, /usage/);
   } finally { p.cleanup(); }

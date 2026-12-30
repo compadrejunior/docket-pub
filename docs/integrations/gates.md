@@ -68,7 +68,7 @@ The hook reads shell commands with a best-effort parser. It understands separato
 "items": { "types": { "story": { "prefix": "US" }, "bug": { "prefix": "BUG" }, "task": { "prefix": "TK" } } }
 ```
 
-The id prefix must match the item's `type`, and the validator rejects a mismatch. You can rename a prefix or add a type, but the defaults are merged in, so one cannot be removed. Epics are not items; they stay rows in `docs/project/epics.md`.
+The id prefix must match the item's `type`, and the validator rejects a mismatch. You can rename a prefix or add a type, but the defaults are merged in, so one cannot be removed. Epics are not items; they are files in `docs/epics/` with no status folder.
 
 ## Jira issue types
 

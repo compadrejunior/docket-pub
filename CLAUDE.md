@@ -116,7 +116,8 @@ docket.config.json          # all project configuration; no secrets
 docs/stories/{1. TODO,2. DOING,3. DONE,4. ARCHIVED}/   # authored
 docs/plans/                 # one plan per item that changes code or content; authored
 docs/decisions/             # architecture decision records; authored
-docs/project/               # epics.md and backlog.md authored; the rest generated
+docs/epics/                 # one file per epic; authored, status computed from its stories
+docs/project/               # backlog.md authored; the rest generated
 docs/LOCATIONS.md           # which documents to read first for a task
 docs/index.html, browse.html, viewer.html   # live docs hub (node scripts/docs-serve.mjs)
 docs/integrations/          # setup guides, the config schema, gates.md, the dependency-security pack

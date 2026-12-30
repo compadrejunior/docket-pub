@@ -65,7 +65,7 @@ function splitFrontmatter(text){
 
 function renderMeta(meta){
   if (!meta) return '';
-  const order = ['id','title','epic','status','priority','size','mvp','depends_on','started','completed'];
+  const order = ['id','title','parent','status','priority','size','mvp','depends_on','started','completed'];
   const keys = order.filter(k => meta[k]);
   if (!keys.length) return '';
   const rows = keys.map(k =>

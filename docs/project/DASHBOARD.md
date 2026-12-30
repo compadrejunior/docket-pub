@@ -1,6 +1,6 @@
 # Docket — Project Dashboard
 
-> **Generated 2026-10-30** from the story backlog. Do not edit by hand — run `/pm-dashboard` (or `node scripts/pm/generate-dashboard.mjs`) to refresh. Business/functional view only.
+> **Generated 2026-12-30** from the story backlog. Do not edit by hand — run `/pm-dashboard` (or `node scripts/pm/generate-dashboard.mjs`) to refresh. Business/functional view only.
 
 ## Overall progress
 
@@ -31,9 +31,9 @@ xychart-beta
 
 | Epic | Capability status | Done | Doing | Todo | % (effort) | |
 |------|-------------------|-----:|------:|-----:|-----------:|--|
-| Onboarding | 🔧 In progress | 1 | 0 | 0 | 100% | `████████████` |
-| Core Workflow | 🔧 In progress | 0 | 1 | 0 | 0% | `░░░░░░░░░░░░` |
-| Reporting | ❌ Not built | 0 | 0 | 1 | 0% | `░░░░░░░░░░░░` |
+| Onboarding | Shipped | 1 | 0 | 0 | 100% | `████████████` |
+| Core Workflow | In progress | 0 | 1 | 0 | 0% | `░░░░░░░░░░░░` |
+| Reporting | Not built | 0 | 0 | 1 | 0% | `░░░░░░░░░░░░` |
 
 ## Bugs and tasks
 
@@ -64,4 +64,4 @@ _Only stories with observed (`exact`) dates are counted; backfilled (`approx`) d
 
 ---
 
-_Derived from `docs/stories/` + `docs/project/epics.md`._
+_Derived from `docs/stories/` + `docs/epics/`._

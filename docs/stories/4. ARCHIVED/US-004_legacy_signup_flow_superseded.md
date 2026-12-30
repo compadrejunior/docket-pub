@@ -1,7 +1,7 @@
 ---
 id: US-004
 title: Legacy signup flow (superseded)
-epic: Onboarding
+parent: EP-001
 size: S
 priority: unset
 mvp:

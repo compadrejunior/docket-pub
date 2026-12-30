@@ -51,4 +51,4 @@ jobs:
           echo "Run these locally, commit the result, and push again:"
           echo "  node scripts/pm/generate-dashboard.mjs"
           echo "  node scripts/pm/check-docs.mjs"
-          echo "Never hand-edit a generated file: fix the story or epics.md instead."
+          echo "Never hand-edit a generated file: fix the story or epic file instead."

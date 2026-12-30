@@ -2,7 +2,7 @@
 id: US-000
 type: story
 title: "Short, outcome-focused title"
-epic: Replace with a canonical name from docs/project/epics.md
+parent: EP-000   # the id of an epic in docs/epics/
 size: M
 priority: medium
 mvp: no

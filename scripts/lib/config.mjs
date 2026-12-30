@@ -40,7 +40,7 @@ const DEFAULTS = {
   },
   // An empty baseBranch means "the remote's default branch", resolved on first use (see loadConfig).
   repository: { provider: 'auto', baseBranch: '', routes: [...ROUTES] },
-  // Work item types and id prefixes. Epics are not items; they stay rows in epics.md.
+  // Work item types and id prefixes. Epics are not items: they are files in docs/epics with no status folder.
   items: { types: DEFAULT_TYPES },
   // Which git actions Claude takes without asking. See AUTONOMY_LEVELS.
   agent: { autonomy: 'autonomous' },
@@ -211,6 +211,8 @@ export function loadConfig(cwd = process.cwd()) {
     stories: resolve(cwd, p.stories),
     project: resolve(cwd, p.project),
     metrics: resolve(cwd, p.project, 'metrics'),
+    epics: resolve(cwd, p.docs, 'epics'),
+    // Only the migration reads this: the epic table that preceded docs/epics.
     epicsMd: resolve(cwd, p.project, 'epics.md'),
     jiraState: resolve(cwd, p.project, 'jira', 'state.json'),
     confluenceState: resolve(cwd, p.project, 'confluence', 'state.json'),

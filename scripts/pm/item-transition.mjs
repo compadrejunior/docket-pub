@@ -187,7 +187,7 @@ function main() {
     const refusal = commitRefusal(cfg);
     if (refusal) { console.error(`error: ${refusal}, so --commit is refused and nothing was written`); process.exit(1); }
     const others = otherAuthoredChanges(cfg, [from, dest]);
-    if (others.length) { console.error(`error: --commit is refused while other items or the epic list have uncommitted changes, because the regenerated views would include them:\n  - ${others.join('\n  - ')}`); process.exit(1); }
+    if (others.length) { console.error(`error: --commit is refused while other items or epics have uncommitted changes, because the regenerated views would include them:\n  - ${others.join('\n  - ')}`); process.exit(1); }
     saved = snapshotFiles(cfg, [from, dest, ...plans]);
   }
   const undo = () => { if (saved) { saved.restore(); console.error('the files were put back as they were'); } };

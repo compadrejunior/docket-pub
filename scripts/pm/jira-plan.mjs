@@ -148,6 +148,18 @@ export function buildPlan({ cwd = CWD, cfg, env } = {}) {
   const site = jiraSite(cfg, env);
   const projectKey = cfg.jira.projectKey || env.ATLASSIAN_JIRA_PROJECT_KEY || '';
 
+  // The state is keyed by epic title. Follow the id across a rename, so the renamed epic keeps its Jira issue.
+  state.epicIds ||= {};
+  for (const [name, { id }] of epicsMeta) {
+    const old = state.epicIds[id];
+    if (old && old !== name && state.epics[old] && !state.epics[name]) {
+      state.epics[name] = state.epics[old];
+      delete state.epics[old];
+      delete state.hashes.epics[old];
+    }
+    state.epicIds[id] = name;
+  }
+
   // Stories grouped by epic, so an epic's priority and status can be derived from them.
   const byEpic = new Map([...epicsMeta.keys()].map((e) => [e, []]));
   for (const s of stories) if (byEpic.has(s.epic)) byEpic.get(s.epic).push(s);
