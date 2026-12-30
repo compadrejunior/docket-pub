@@ -11,8 +11,8 @@
  * is a partial success, not a failure: the user can still open the pull request in one
  * click, and failing the run would help nobody.
  *
- * This script never pushes and never creates a branch. Both are the user's call, and both
- * have destroyed in-progress work when automated. The branch must already be pushed.
+ * This script never pushes and never creates a branch. Whoever calls it does that, under the
+ * rules of `agent.autonomy`. The branch must already be pushed.
  *
  * It checks the gates itself before opening anything. The ship-gate hook can only see a command typed
  * in a shell, and this script runs `gh` from inside Node, where no hook can see it. With

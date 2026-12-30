@@ -33,12 +33,12 @@ export function decide({ tool, input, branch, protectedList, root, matches }) {
   if (EDIT_TOOLS.has(tool)) {
     const file = input?.file_path || input?.notebook_path;
     if (file && insideRepo(file, root)) {
-      return `Blocked: "${branch}" is a protected branch (branching.protected in docket.config.json), so repository files are not edited on it. Ask the user which branch to work on. Do not create one yourself.`;
+      return `Blocked: "${branch}" is a protected branch (branching.protected in docket.config.json), so repository files are not edited on it. Work on a branch named for the item: create it when agent.autonomy is autonomous, otherwise ask the user which one.`;
     }
     return null;
   }
   if (tool === 'Bash' && runsGit(String(input?.command || ''), RECORDS_COMMITS)) {
-    return `Blocked: "${branch}" is a protected branch (branching.protected in docket.config.json), so nothing is committed to it directly. Ask the user which branch to commit on. Do not create one yourself.`;
+    return `Blocked: "${branch}" is a protected branch (branching.protected in docket.config.json), so nothing is committed to it directly. Commit on a branch named for the item: create it when agent.autonomy is autonomous, otherwise ask the user which one.`;
   }
   return null;
 }

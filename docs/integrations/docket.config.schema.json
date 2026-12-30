@@ -140,6 +140,17 @@
         }
       }
     },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "autonomy": {
+          "type": "string",
+          "enum": ["autonomous", "ask"],
+          "description": "autonomous (the default) lets Claude create the item branch, commit, push it and open the pull request. ask requires your yes for each branch and each push. Merging, approving, force-pushing and pushing to a base or protected branch are never Claude's in either level."
+        }
+      }
+    },
     "branching": {
       "type": "object",
       "additionalProperties": false,
@@ -147,7 +158,7 @@
         "protected": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "Branch names or globs on which Claude must not edit files or commit. Empty by default. Docket never creates or switches a branch either way."
+          "description": "Branch names or globs on which Claude must not edit files or commit. Empty by default."
         }
       }
     },

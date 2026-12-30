@@ -145,6 +145,8 @@ in `.env` when it needed to be exported — three failures that otherwise look i
 
 ## Guardrails
 
+By default Claude creates item branches, pushes them and opens pull requests without asking; set `agent.autonomy` to `ask` in `docket.config.json` to require your go-ahead each time. Merging is always yours.
+
 Docket is stack-agnostic, so the checks that stop a bad push are configured, not assumed. You
 declare your own stacks (their paths and test command), decide whether the gates bind or only
 warn, and list any branches Claude must not edit. Nothing is enforced until you do. The fields,

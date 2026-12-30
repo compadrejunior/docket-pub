@@ -75,9 +75,7 @@ validates the shape, and the transition script refuses `stage: planned` without 
 The plan is what a reviewer later checks the finished branch against.
 
 The item stays in TODO while it is planned, because planning is not building and the cycle
-time the estimates use should not include the wait. Approving a plan is also when a branch is
-proposed, named for the item (`feature/us-5-csv-export`) so plan conformance can find the plan.
-Docket creates it only on your yes. It never creates a branch on its own.
+time the estimates use should not include the wait. Approving a plan is also when the branch is created, named for the item (`feature/us-5-csv-export`) so plan conformance can find the plan. Who creates it depends on `agent.autonomy`: with `autonomous`, the default, Claude does; with `ask`, only on your yes.
 
 ## 5. Do the work
 
@@ -115,11 +113,7 @@ date) and clears the stage, and `date_confidence` is `exact` only when `started`
 itself exact. The sync that follows leaves Jira and Confluence alone, because Jira must not show
 Done before the change is merged.
 
-Then you give the go-ahead to push. The branch is pushed (a hook checks the gates first when
-`gates.enforce` is on) and `/open-pr` opens the pull request. It handles GitHub and Bitbucket,
-checks the gates itself before opening anything, never creates a branch, never pushes, and never
-merges. The `docs-check` workflow then validates the backlog, the plans and the generated files
-on the pull request itself.
+Then the branch is pushed (a hook checks the gates first when `gates.enforce` is on) and `/open-pr` opens the pull request. With `agent.autonomy: autonomous` this happens without a question, except when gates are unmet or a criterion was not verified; with `ask` it waits for your go-ahead. `/open-pr` handles GitHub and Bitbucket, checks the gates itself before opening anything, and never merges. The `docs-check` workflow then validates the backlog, the plans and the generated files on the pull request itself. Reviewing and merging are always yours.
 
 ## 7. Close it
 

@@ -55,8 +55,7 @@ then [docs/project/SDLC.md](docs/project/SDLC.md), then items and plans.
 4. **`date_confidence: exact` means you observed it.** Only exact dates feed the
    cycle-time calibration. Use `approx` for anything reconstructed, so a guess cannot turn
    the roadmap's projections into a fiction that still looks like a measurement.
-5. **Never create a branch or push without the user's explicit go-ahead** for that specific
-   action. Never approve or merge a pull request.
+5. **Git actions follow `agent.autonomy`** in `docket.config.json`. With `autonomous` (the default), create the item branch, commit, push it and open its pull request without asking. With `ask`, each branch and each push needs the user's explicit go-ahead for that specific action. In both levels, never approve or merge a pull request, force-push, delete a branch, or push to the base branch or a protected one.
 6. **An item's folder, `stage` and lifecycle dates are written only by
    `scripts/pm/item-transition.mjs`.** Never `git mv` a story or edit `started`, `completed` or
    `stage` by hand: the script also records the Status History row, and doing one of the three

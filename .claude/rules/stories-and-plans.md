@@ -145,11 +145,7 @@ fiction that still looks like a measurement. When you do not know, use `approx`.
 
 ## Branches
 
-Docket never creates a branch on its own. The plan stage proposes one, named for the item so that
-plan conformance can find the plan (`feature/us-5-csv-export`, `fix/bug-12-login`,
-`chore/tk-4-deps`), and creates it only when the user says yes. Pushing and opening a pull request
-are separate go-aheads, given at the ship stage. A branch listed in `branching.protected` receives
-no edits or commits from Claude, so any stage that edits files asks the user to switch first.
+`agent.autonomy` in `docket.config.json` decides who creates and pushes branches. The plan stage names the branch for the item so that plan conformance can find the plan (`feature/us-5-csv-export`, `fix/bug-12-login`, `chore/tk-4-deps`). With `autonomous` (the default), Claude creates it, pushes it at the ship stage and opens the pull request. With `ask`, creating it and pushing it are separate go-aheads. In both, Claude never merges, approves, force-pushes, deletes a branch or pushes to the base branch, and a branch listed in `branching.protected` receives no edits or commits from Claude.
 
 ## Plans
 

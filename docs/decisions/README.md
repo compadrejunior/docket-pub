@@ -20,3 +20,4 @@ Cite a decision by its id in stories and plans (`ADR-0003`), so the dashboard an
 |---|---|---|
 | [ADR-0001](ADR-0001-agentic-sdlc-stack-agnostic.md) | Adopt an agentic SDLC that stays stack-agnostic | Accepted |
 | [ADR-0002](ADR-0002-lifecycle-revision.md) | Close items inside their pull request, and start the clock at the first build | Accepted |
+| [ADR-0003](ADR-0003-agent-autonomy.md) | The agent creates, pushes and opens pull requests by default | Accepted |

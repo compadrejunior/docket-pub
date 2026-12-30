@@ -105,3 +105,14 @@ test('route lists are still checked', () => {
   fails({ jira: { routes: ['carrier-pigeon'] } }, /unknown route/);
   fails({ confluence: { routes: [] } }, /non-empty array/);
 });
+
+test('agent.autonomy is autonomous unless set, and rejects anything else', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'docket-autonomy-'));
+  try {
+    assert.equal(loadConfig(dir).agent.autonomy, 'autonomous');
+    writeFileSync(join(dir, 'docket.config.json'), JSON.stringify({ agent: { autonomy: 'ask' } }));
+    assert.equal(loadConfig(dir).agent.autonomy, 'ask');
+    writeFileSync(join(dir, 'docket.config.json'), JSON.stringify({ agent: { autonomy: 'yolo' } }));
+    assert.throws(() => loadConfig(dir), /agent\.autonomy must be autonomous \| ask/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

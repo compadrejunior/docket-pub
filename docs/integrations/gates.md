@@ -56,7 +56,7 @@ Gate results are a cooperative record, not a tamper-proof one. They stop an hone
 "branching": { "protected": ["main", "release/*"] }
 ```
 
-Names or globs of branches on which Claude edits no repository file and records no commit (commit, merge, rebase, cherry-pick, revert or am). The list is empty by default, which blocks nothing. This only ever prevents work on a branch: Docket never creates, switches or deletes one.
+Names or globs of branches on which Claude edits no repository file and records no commit (commit, merge, rebase, cherry-pick, revert or am). The list is empty by default, which blocks nothing. This only ever prevents work on a branch. Whether Claude creates and pushes item branches is set separately by `agent.autonomy` (`autonomous` by default, or `ask`); it never deletes one.
 
 The hook reads shell commands with a best-effort parser. It understands separators, environment prefixes, `sudo` and similar wrappers, `bash -c`, `eval`, `$(...)` and path-qualified `git`. It cannot see a file written by a redirect or `sed -i`, a command assembled in a variable, or a script that runs git itself. It is a guard rail for honest mistakes, not a sandbox.
 
