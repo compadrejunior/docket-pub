@@ -8,7 +8,7 @@ The orchestrating session decides and commits. Delegate heavy, self-contained wo
 
 Do not trust memory. Read the item and its plan, run `git log --oneline` for the item's work and `node scripts/sdlc/gate.mjs status`, and resume at the first unmet step below.
 
-Check the branch. Plan conformance finds the plan through the item id in the branch name, so a branch without it means that check is silently skipped. If the name lacks the id, or the branch is the base branch or a protected one, stop and ask the user which branch to use. Do not create one without a yes.
+Check the branch. Plan conformance finds the plan through the item id in the branch name, so a branch without it means that check is silently skipped. If the name lacks the id, or the branch is the base branch or a protected one, create the item branch as the plan stage describes when `agent.autonomy` is `autonomous`. With `ask`, stop and ask the user which branch to use, and do not create one without a yes.
 
 Then start the clock, before the first edit:
 
@@ -28,7 +28,7 @@ node scripts/pm/item-transition.mjs <ID> --stage building --note "Plan skipped: 
 
 For each layer in the plan, in order: write the code and its tests, run the stack's checks, and commit with `feat(<id>): layer <n> — <name>`. A layer that does not build and pass its own tests is not finished, so do not start the next one. Independent layers may run in parallel, but each is still committed on its own.
 
-Committing is allowed; creating a branch and pushing are not, without a yes.
+Committing is allowed. Pushing waits for the ship stage.
 
 ## Phase 2: unit gate
 

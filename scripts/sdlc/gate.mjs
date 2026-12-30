@@ -12,7 +12,7 @@
  *
  *   "gates": { "enforce": true,
  *              "stacks": [{ "name": "app", "paths": ["src/**"], "exclude": ["src/**\/generated/**"],
- *                           "unit": "npm test", "coverageMin": 90, "lcov": "coverage/lcov.info" }],
+ *                           "unit": "npm test", "timeoutSeconds": 900, "coverageMin": 90, "lcov": "coverage/lcov.info" }],
  *              "reviewers": ["code-reviewer", "plan-conformance-reviewer"] }
  *
  * With `enforce: false` (the default) `verify` reports what is unmet and exits 0, so a project
@@ -21,7 +21,6 @@
  */
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from '../lib/config.mjs';
 import { itemTypes } from '../lib/item-types.mjs';
@@ -29,6 +28,9 @@ import {
   VERDICTS, BRANCH_SCOPED, changedFiles, currentBranch, fingerprint, touchedStacks, readState, mutateState,
   stackKey, branchKey, nowIso, itemIdFromBranch, parseLcov, checkCoverage, coverageCandidates, verifyShip, normalizeId, itemIdFromPlanFile,
 } from './gate-lib.mjs';
+import { runBounded } from './run-bounded.mjs';
+
+const DEFAULT_TIMEOUT_SECONDS = 900;
 
 function readPlanFiles(dir) {
   try { return readdirSync(dir).filter((f) => /_plan\.md$/i.test(f)); } catch { return []; }
@@ -69,7 +71,7 @@ function cmdScope(cwd, cfg) {
   if (s.onBase) console.log(`warning: you are on the base branch "${cfg.repository.baseBranch}"`);
 }
 
-function runUnit(cwd, cfg, only) {
+async function runUnit(cwd, cfg, only) {
   const s = snapshot(cwd, cfg);
   if (only && !cfg.gates.stacks.some((st) => st.name === only)) { console.error(`error: no stack named "${only}"`); return 1; }
   const touched = s.touched.filter(({ stack }) => !only || stack.name === only);
@@ -79,14 +81,15 @@ function runUnit(cwd, cfg, only) {
   for (const { stack, files } of touched) {
     if (!stack.unit) { console.log(`${stack.name}: no "unit" command configured, skipped`); continue; }
     console.log(`${stack.name}: running \`${stack.unit}\``);
-    const r = spawnSync(stack.unit, { cwd, shell: true, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
     const logDir = join(cwd, '.claude', 'state', 'gates', 'logs');
     mkdirSync(logDir, { recursive: true });
     const log = join(logDir, `${stack.name}-unit.log`);
-    writeFileSync(log, `${r.stdout || ''}\n${r.stderr || ''}`);
+    const timeout = stack.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS;
+    const r = await runBounded(stack.unit, { cwd, timeoutMs: timeout * 1000, logFile: log });
 
     const failures = [];
-    if (r.status !== 0) failures.push(`command exited ${r.status}`);
+    if (r.timedOut) failures.push(`command timed out after ${timeout} seconds`);
+    else if (r.status !== 0) failures.push(`command exited ${r.status}`);
     if (stack.coverageMin > 0) {
       const lcovPath = stack.lcov ? join(cwd, stack.lcov) : null;
       if (!lcovPath || !existsSync(lcovPath)) failures.push(`coverageMin is set but no lcov report was found at "${stack.lcov ?? '(lcov not configured)'}"`);
@@ -172,14 +175,14 @@ function cmdVerify(cwd, cfg) {
   return 0;
 }
 
-function main() {
+async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const cwd = process.cwd();
   const cfg = loadConfig(cwd);
   let code;
   switch (cmd) {
     case 'scope': cmdScope(cwd, cfg); code = 0; break;
-    case 'unit': code = runUnit(cwd, cfg, flag(rest, '--stack')); break;
+    case 'unit': code = await runUnit(cwd, cfg, flag(rest, '--stack')); break;
     case 'record-verdict': code = recordVerdict(cwd, cfg, rest); break;
     case 'status': code = cmdStatus(cwd, cfg); break;
     case 'verify': code = cmdVerify(cwd, cfg); break;

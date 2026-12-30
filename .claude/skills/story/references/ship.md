@@ -1,6 +1,6 @@
 # Stage: ship
 
-Deliver a code-complete item. The output is the item in `3. DONE` inside the pull request, a pushed branch and an open pull request, and only with the user's explicit go-ahead for each push.
+Deliver a code-complete item. The output is the item in `3. DONE` inside the pull request, a pushed branch and an open pull request. Whether it asks first depends on `agent.autonomy`.
 
 An item reaches DONE here, in the branch, so the pull request carries its own closure and the base branch never needs a follow-up commit. Jira is not told it is Done until the merge.
 
@@ -8,8 +8,8 @@ An item reaches DONE here, in the branch, so the pull request carries its own cl
 
 1. Re-read state. The item must be in `2. DOING` with `stage: code-complete`, and `node scripts/sdlc/gate.mjs verify` must pass. If it fails, go back to the build stage and say which requirement was unmet.
 2. Show the user a short summary: the item, the layers committed, the gate results, each reviewer's verdict, and anything skipped or unverified. Be plain about what "done" rested on, including any criterion that was not verified and any reviewer comment left open.
-3. Ask once, with `AskUserQuestion`, whether to push and open a pull request, and against which base branch (default: `repository.baseBranch` from `docket.config.json`, or the remote's default branch when that is unset). This is the final decision point of the lifecycle. A yes here covers this one push and this one pull request, and nothing else.
-4. On approval, close the item inside the branch. Record the branch name in the note, because the close stage uses it to find the pull request after the merge:
+3. Settle the base branch: `repository.baseBranch` from `docket.config.json`, or the remote's default branch when that is unset. Then read `agent.autonomy`. With `autonomous`, say which branch you are about to push and against which base, and carry on. Stop and ask instead when `gate.mjs verify` reported unmet requirements (they only warn while `gates.enforce` is off), when a criterion was not verified, or when the current branch is the base branch or a protected one. With `ask`, ask once, with `AskUserQuestion`, whether to push and open the pull request; a yes covers this one push and this one pull request, and nothing else.
+4. Close the item inside the branch. Record the branch name in the note, because the close stage uses it to find the pull request after the merge:
 
    ```bash
    node scripts/pm/item-transition.mjs <ID> --to done --note "Shipped on branch <branch>"
@@ -33,4 +33,4 @@ Closing the item changes only documentation. If a stack's `paths` include `docs/
 
 ## Do not
 
-Create a branch, force-push, merge or approve a pull request. If the user declines the push, leave the item at `code-complete`, do not move it to DONE, and stop.
+Force-push, merge or approve a pull request, or push to the base or a protected branch. Under `ask`, if the user declines the push, leave the item at `code-complete`, do not move it to DONE, and stop.

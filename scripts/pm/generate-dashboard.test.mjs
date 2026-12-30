@@ -12,11 +12,11 @@ const item = (id, type, fields = {}) => {
   return ['---', ...Object.entries(f).map(([k, v]) => (v === '' ? `${k}:` : `${k}: ${v}`)), '---', '', `# ${id}`, ''].join('\n');
 };
 
-function generate(items) {
+function generate(items, epics = '| n | Epic | Capability | Status |\n|---|---|---|---|\n| 1 | Reporting | Reports | Planned |\n') {
   const dir = mkdtempSync(join(tmpdir(), 'docket-dash-'));
   for (const f of ['1. TODO', '2. DOING', '3. DONE', '4. ARCHIVED']) mkdirSync(join(dir, 'docs', 'stories', f), { recursive: true });
   mkdirSync(join(dir, 'docs', 'project'), { recursive: true });
-  writeFileSync(join(dir, 'docs', 'project', 'epics.md'), '| n | Epic | Capability | Status |\n|---|---|---|---|\n| 1 | Reporting | Reports | Planned |\n');
+  writeFileSync(join(dir, 'docs', 'project', 'epics.md'), epics);
   for (const [folder, name, text] of items) writeFileSync(join(dir, 'docs', 'stories', folder, name), text);
   const r = spawnSync(process.execPath, [SCRIPT], { cwd: dir, encoding: 'utf8' });
   const read = (...p) => readFileSync(join(dir, 'docs', 'project', ...p), 'utf8');
@@ -104,5 +104,17 @@ test('an epic that is not canonical aborts generation for every item type', () =
   try {
     assert.equal(g.r.status, 1);
     assert.match(g.r.stderr, /non-canonical epics/);
+  } finally { g.cleanup(); }
+});
+
+test('authored epic text is escaped in the HTML dashboard', () => {
+  const epics = '| n | Epic | Capability | Status |\n|---|---|---|---|\n| 1 | <img src=x> | Reports | <b>Planned</b> |\n';
+  const g = generate([['1. TODO', 'US-001_a.md', item('US-001', 'story', { epic: '"<img src=x>"' })]], epics);
+  try {
+    assert.equal(g.r.status, 0, g.r.stderr);
+    const html = g.read('dashboard.html');
+    assert.doesNotMatch(html, /<img src=x>|<b>Planned<\/b>/);
+    assert.match(html, /&lt;img src=x&gt;/);
+    assert.match(html, /&lt;b&gt;Planned&lt;\/b&gt;/);
   } finally { g.cleanup(); }
 });
