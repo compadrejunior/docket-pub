@@ -206,3 +206,7 @@ direction.
   command" only while those identities coincide.
 - **No reconcile mode.** If `state.json` is lost, recovery is to re-send everything, which
   can create duplicates if the issues still exist. Keep it in git.
+
+## Edits made in Jira
+
+The repository wins on content, but it does not silently erase an edit. After each write the sync keeps a fingerprint of the issue's summary, description and priority. When Jira no longer matches it and the item also changed here, the issue is left alone and reported until you copy the edit into the repository and run `node scripts/pm/jira-apply.mjs --force`, which makes the repository win everywhere. Issues synced before this existed gain their fingerprint at their next update.

@@ -131,3 +131,7 @@ a page someone edited in the browser would silently reject the sync's write.
 
 Docket will still overwrite a manual edit to a page it manages — the repository is the
 source of truth. Pages you want to hand-author should live outside the synced tree.
+
+## Edits made in Confluence
+
+When a page's version is not the one Docket last wrote, someone edited it in Confluence, so the sync reports it and leaves it alone. Copy what you want to keep into the Markdown file, then run `node scripts/confluence/confluence-apply.mjs --force`.
