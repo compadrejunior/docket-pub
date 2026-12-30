@@ -102,6 +102,8 @@ results are keyed by content, any later edit turns every earlier approval back i
 so nothing has to remember to invalidate anything. Gates only warn until `gates.enforce` is
 turned on.
 
+Two branches that each move an item conflict in the generated views. `node scripts/pm/update-from-base.mjs` merges the base branch and regenerates them, and stops if something a person wrote conflicts. `item-transition.mjs --commit` records a move, its plan and the views in one commit, or changes nothing.
+
 ## 6. Ship it
 
 Shipping moves the item to DONE inside the branch and opens the pull request, so the pull

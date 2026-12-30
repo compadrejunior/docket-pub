@@ -161,6 +161,7 @@ node scripts/pm/generate-dashboard.mjs        # regenerate every derived artifac
 node scripts/pm/check-docs.mjs                # validate
 node scripts/pm/item-transition.mjs US-003 --to doing   # the only writer of folder, stage and dates
 node scripts/pm/next-id.mjs story             # next unused id, scanning other branches too
+node scripts/pm/update-from-base.mjs          # merge the base branch and regenerate conflicting views
 node scripts/sdlc/check-plan.mjs              # validate plans
 node scripts/sdlc/item-readiness.mjs US-003   # acceptance criteria are well formed
 node scripts/sdlc/gate.mjs status             # what is recorded for the current content
