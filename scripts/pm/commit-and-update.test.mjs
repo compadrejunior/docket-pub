@@ -39,6 +39,19 @@ test('--commit records the item and the views, and nothing else that was lying a
   } finally { r.cleanup(); }
 });
 
+test('--commit of a move records both sides and leaves nothing staged', () => {
+  const r = repo();
+  try {
+    r.sh('switch', '-qc', 'feature/us-1-a');
+    const out = r.node('item-transition.mjs', 'US-001', '--to', 'doing', '--skip', 'test', '--commit');
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(r.sh('status', '--porcelain').trim(), '');
+    const changed = r.sh('show', '--no-renames', '--name-status', '--format=', 'HEAD');
+    assert.match(changed, /D\t"?docs\/stories\/1\. TODO\/US-001_a\.md/);
+    assert.match(changed, /A\t"?docs\/stories\/2\. DOING\/US-001_a\.md/);
+  } finally { r.cleanup(); }
+});
+
 test('--commit is refused on the base branch and beside another uncommitted item', () => {
   const r = repo();
   try {

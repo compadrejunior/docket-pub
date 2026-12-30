@@ -48,11 +48,15 @@ export function snapshotFiles(cfg, paths) {
       for (const path of before.keys()) git(cfg.dirs.root, 'reset', '-q', '--', rel(cfg, path));
     },
     commit(message) {
-      // A path that neither exists nor is tracked (the old side of a move of an untracked item) would make git refuse the list.
-      const known = all.filter((p) => existsSync(p) || git(cfg.dirs.root, 'ls-files', '--error-unmatch', '--', rel(cfg, p)).status === 0)
-        .filter((p) => git(cfg.dirs.root, 'check-ignore', '-q', '--', rel(cfg, p)).status !== 0).map((p) => rel(cfg, p));
-      const add = git(cfg.dirs.root, 'add', '-A', '--', ...known);
+      const tracked = (p) => git(cfg.dirs.root, 'ls-files', '--error-unmatch', '--', rel(cfg, p)).status === 0;
+      // The old side of a move is gone from disk and from the index, but HEAD still has it: leave it out of this list
+      // and its deletion stays staged instead of being committed. A path that was never tracked must stay out.
+      const inHead = (p) => git(cfg.dirs.root, 'cat-file', '-e', `HEAD:${rel(cfg, p)}`).status === 0;
+      const wanted = all.filter((p) => git(cfg.dirs.root, 'check-ignore', '-q', '--', rel(cfg, p)).status !== 0);
+      const stageable = wanted.filter((p) => existsSync(p) || tracked(p)).map((p) => rel(cfg, p));
+      const add = git(cfg.dirs.root, 'add', '-A', '--', ...stageable);
       if (add.status !== 0) throw new Error(`git add failed: ${add.stderr.trim()}`);
+      const known = wanted.filter((p) => existsSync(p) || tracked(p) || inHead(p)).map((p) => rel(cfg, p));
       // Naming the paths keeps anything else the user had staged out of this commit.
       const commit = git(cfg.dirs.root, 'commit', '-q', '-m', message, '--', ...known);
       if (commit.status !== 0) throw new Error(`git commit failed: ${(commit.stderr || commit.stdout).trim()}`);
