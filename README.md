@@ -100,7 +100,7 @@ scripts/
   docs-serve.mjs       # local server for the docs hub
 .claude/skills/        # story, story-start, story-done, docket-init, docket-doctor, pm-dashboard,
                        # jira-sync, confluence-sync, comment-issue, open-pr
-.claude/agents/        # code-reviewer, plan-conformance-reviewer (read-only)
+.claude/agents/        # item-reviewer, code-reviewer, plan-conformance-reviewer (read-only)
 .claude/hooks/         # story nudge, branch preflight, ship gate (Node, fail open)
 ```
 
