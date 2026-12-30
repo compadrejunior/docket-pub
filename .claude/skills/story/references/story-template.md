@@ -24,7 +24,7 @@ Why this matters now, in the vocabulary of the people who asked for it. Name the
 
 ## Acceptance Criteria
 
-One checkbox per criterion, each followed by exactly one Gherkin scenario. The checkbox is the claim, the scenario is how anyone can tell it was met, and `scripts/sdlc/item-readiness.mjs` fails when the two counts differ.
+One checkbox per criterion, each followed by exactly one Gherkin scenario. The checkbox is the claim, the scenario is how anyone can tell it was met, and `scripts/sdlc/item-readiness.mjs` fails when the two counts differ. Criteria are numbered by their order (AC1, AC2), and a test claims one by putting `[US-000 AC1]` in its name.
 
 - [ ] The first observable behaviour
 

@@ -122,6 +122,10 @@ function validateGates(cfg, errors) {
     }
     if (s.unit !== undefined && (typeof s.unit !== 'string' || !s.unit.trim())) errors.push(`${at}.unit must be a command string`);
     if (s.timeoutSeconds !== undefined && !(typeof s.timeoutSeconds === 'number' && s.timeoutSeconds > 0 && s.timeoutSeconds <= 86400)) errors.push(`${at}.timeoutSeconds must be a number of seconds, up to 86400`);
+    if (s.junit !== undefined) {
+      if (!(typeof s.junit === 'string' && s.junit) && !(isStringArray(s.junit) && s.junit.length)) errors.push(`${at}.junit must be a report path or glob, or a list of them`);
+      else if (!s.unit) errors.push(`${at}: junit is set but unit (the command that writes the report) is not`);
+    }
     // A string such as "90" would be compared as text and quietly disable the check, so reject it outright.
     if (s.coverageMin !== undefined && (typeof s.coverageMin !== 'number' || !(s.coverageMin >= 0 && s.coverageMin <= 100))) errors.push(`${at}.coverageMin must be a number from 0 to 100`);
     for (const key of ['lcov', 'lcovPrefix']) {

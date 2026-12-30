@@ -34,7 +34,7 @@ test('dates must exist on the calendar', () => {
 });
 
 const cfg = { dirs: { plans: '/plans' }, gates: { stacks: [] } };
-const goodPlan = ['---', 'item: US-005', 'stacks: []', 'weight: light', 'verification: [unit]', '---', '', '## Scope', '', '| Area | Verdict | Notes |', '|---|---|---|', '| Docs | in scope | x |', '| Tests | in scope | x |', '| Contracts | out of scope | none |', '', '## Uncovered commitments', '', 'None.', '', '## Implementation', '', '### Layer 1 — it', '', 'Do it.', '', '## Do not run', '', 'Nothing.', '', '## Verification criteria', '', '```bash', 'node --test', '```', ''].join('\n');
+const goodPlan = ['---', 'item: US-005', 'stacks: []', 'weight: light', 'verification: [unit]', '---', '', '## Scope', '', '| Area | Verdict | Notes |', '|---|---|---|', '| Docs | in scope | x |', '| Tests | in scope | x |', '| Contracts | out of scope | none |', '', '## Uncovered commitments', '', 'None.', '', '## Criteria map', '', '| AC | Layer | Proof |', '|---|---|---|', '| AC1 | 1 | test |', '', '## Implementation', '', '### Layer 1 — it', '', 'Do it.', '', '## Do not run', '', 'Nothing.', '', '## Verification criteria', '', '```bash', 'node --test', '```', ''].join('\n');
 const ids = new Set(['US-005']);
 
 test('planned needs a plan file for this item, matched on the number and not the padding', () => {

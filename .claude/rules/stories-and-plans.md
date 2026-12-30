@@ -152,7 +152,7 @@ fiction that still looks like a measurement. When you do not know, use `approx`.
 A plan lives at `docs/plans/<ID>_<slug>_plan.md` and exists so a reviewer can check the
 finished work against something. Its frontmatter is `item`, `stacks`, `weight` and
 `verification`. Its required sections are Scope, Uncovered commitments, Implementation (in
-vertical `### Layer N` slices that each build, test and commit alone), Do not run, and
+vertical `### Layer N` slices that each build, test and commit alone), Criteria map (one row per acceptance criterion: layer and proof), Do not run, and
 Verification criteria. `node scripts/sdlc/check-plan.mjs` validates the shape, and the transition
 script refuses `stage: planned` without a valid plan.
 

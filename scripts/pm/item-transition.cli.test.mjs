@@ -10,7 +10,7 @@ const SCRIPT = resolve(import.meta.dirname, 'item-transition.mjs');
 const FENCE = '```';
 
 const STORY = (id, extra = '') => ['---', `id: ${id}`, 'title: "A story"', 'epic: Reporting', 'size: S', 'priority: medium', 'mvp: no', ...(extra ? [extra] : []), 'started:', 'completed:', 'date_confidence: approx', '---', '', `# ${id}`, '', '## Acceptance Criteria', '', '- [ ] it works', '', `  ${FENCE}gherkin`, '  Scenario: it works', '    Given a', `  ${FENCE}`, ''].join('\n');
-const PLAN = (id) => ['---', `item: ${id}`, 'stacks: []', 'weight: light', 'verification: [unit]', '---', '', '# Plan', '', '## Scope', '', '| Area | Verdict | Notes |', '|---|---|---|', '| Docs | in scope | x |', '| Tests | in scope | x |', '| Contracts | out of scope | none |', '', '## Uncovered commitments', '', 'None.', '', '## Implementation', '', '### Layer 1 — it', '', 'Do it.', '', '## Do not run', '', 'Nothing.', '', '## Verification criteria', '', `${FENCE}bash`, 'node --test', FENCE, ''].join('\n');
+const PLAN = (id) => ['---', `item: ${id}`, 'stacks: []', 'weight: light', 'verification: [unit]', '---', '', '# Plan', '', '## Scope', '', '| Area | Verdict | Notes |', '|---|---|---|', '| Docs | in scope | x |', '| Tests | in scope | x |', '| Contracts | out of scope | none |', '', '## Uncovered commitments', '', 'None.', '', '## Criteria map', '', '| AC | Layer | Proof |', '|---|---|---|', '| AC1 | 1 | test |', '', '## Implementation', '', '### Layer 1 — it', '', 'Do it.', '', '## Do not run', '', 'Nothing.', '', '## Verification criteria', '', `${FENCE}bash`, 'node --test', FENCE, ''].join('\n');
 
 function project() {
   const dir = mkdtempSync(join(tmpdir(), 'docket-cli-'));

@@ -30,6 +30,8 @@ A stack is a name and the files it owns. `paths` and `exclude` are globs: `**` c
 
 `unit` is the command that runs the stack's tests, run through your shell from the repository root. It has `timeoutSeconds` to finish (900 when unset); past that, the command and everything it started are killed and the gate records FAIL. The log under `.claude/state/gates/logs/` is written as the command runs, so a long run can be followed. With `coverageMin`, the gate also reads the lcov report at `lcov` and requires at least that line and branch coverage for each changed source file. A changed file the report does not mention fails, because the report cannot vouch for what it never saw. Paths are matched exactly; set `lcovPrefix` when the report is written relative to a sub-package. Files that are not source (documents, configuration, images), tests, deleted files, and anything in `coverageExclude` are not judged.
 
+`junit` (a path, a glob or a list) names the JUnit XML reports the command writes. Right after the run, the gate reads the reports that run wrote and records which tests claim which acceptance criterion: a test claims one by naming it, `[US-003 AC2]`, in its name or class name. `node scripts/sdlc/ac-trace.mjs US-003` prints the table, and `verify` counts a criterion as unmet when its tests failed, were skipped or do not exist, unless the plan's Criteria map marks it `manual` or `deferred`. A run that writes no report fails. Without `junit` nothing is traced.
+
 `reviewers` names the agents whose approving verdict is required. `code-reviewer` is judged once per touched stack. `plan-conformance-reviewer` is judged once per branch, and only when the branch name carries an item id and that item has a plan.
 
 ### Commands
