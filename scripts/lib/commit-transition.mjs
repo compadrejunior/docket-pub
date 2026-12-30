@@ -6,16 +6,18 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, rmSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { join, relative, sep, dirname } from 'node:path';
 import { generatedFiles } from './generated.mjs';
+import { branchTarget } from './integration-branch.mjs';
 import { matchesAny, currentBranch, itemIdFromPlanFile, normalizeId } from '../sdlc/gate-lib.mjs';
 
 export const git = (cwd, ...args) => spawnSync('git', ['-c', 'core.quotepath=off', ...args], { cwd, encoding: 'utf8' });
 const rel = (cfg, path) => relative(cfg.dirs.root, path).split(sep).join('/');
 
 /** Why this branch must not receive a commit from a script, or null when it may. */
-export function commitRefusal(cfg) {
+export function commitRefusal(cfg, { allowIntegration = false } = {}) {
   const branch = currentBranch(cfg.dirs.root);
   if (!branch) return 'no branch is checked out';
   if (branch === cfg.repository.baseBranch.replace(/^origin\//, '')) return `"${branch}" is the base branch`;
+  if (!allowIntegration && branchTarget(cfg, branch).role === 'integration') return `"${branch}" is an epic's integration branch`;
   if (cfg.branching.protected.length && matchesAny(branch, cfg.branching.protected)) return `"${branch}" is a protected branch`;
   return null;
 }

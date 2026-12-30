@@ -45,6 +45,8 @@ One file per epic, `docs/epics/EP-001_<slug>.md`, with `id`, `type: epic`, `titl
 | Not built | none is Done or in DOING |
 | No stories | it has none |
 
+An epic may also set `integration_branch:` (one epic per branch). Its items branch from it and open their pull requests into it, the gates and `update-from-base` compare against it, and when every item is Done or Archived one pull request takes it to the base branch. Jira and Confluence are synced only after that last merge. Use it for work that must not ship half-finished; leave it unset otherwise.
+
 An override replaces the computed status in every view, and the validator warns while the two differ. A project upgrading from the `epics.md` table runs `node scripts/pm/migrate-epics.mjs`.
 
 ## Sizing scale (T-shirt → points)

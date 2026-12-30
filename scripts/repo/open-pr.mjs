@@ -20,7 +20,8 @@
  *
  * Usage:
  *   node scripts/repo/open-pr.mjs --title "..." --body-file <path> [--base <branch>] [--head <branch>] [--dry-run]
- *   (--base defaults to repository.baseBranch, or the remote's default branch when that is unset)
+ *   (--base defaults to the integration branch of the head item's epic when it has one, else to
+ *   repository.baseBranch, or the remote's default branch when that is unset)
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -30,6 +31,7 @@ import { loadEnv } from '../lib/env.mjs';
 import { describeRemote, compareUrl, ghAvailable } from '../lib/remote.mjs';
 import { createBitbucketClient } from '../lib/atlassian.mjs';
 import { runVerify } from '../sdlc/gate.mjs';
+import { branchTarget } from '../lib/integration-branch.mjs';
 
 const CWD = process.cwd();
 
@@ -51,13 +53,22 @@ async function main() {
 
   if (!remote.configured) fail('no `origin` remote — nothing to open a pull request against');
 
-  const base = arg('base', cfg.repository.baseBranch);
   const head = arg('head', remote.branch);
+  const target = branchTarget(cfg, head);
+  const base = arg('base', target.base);
   const title = arg('title');
   const bodyFile = arg('body-file');
 
   if (!title) fail('--title is required');
   if (head === base) fail(`--head and --base are both "${base}" — nothing to compare`);
+
+  if (target.role === 'item' && base !== target.base) fail(`${head} belongs to ${target.epic.id}, which merges through "${target.base}", not "${base}"`);
+  if (target.role === 'integration') {
+    if (head !== remote.branch) fail(`check out "${head}" first, so its items can be read`);
+    const { loadStories } = await import('../pm/generate-dashboard.mjs');
+    const open = loadStories().filter((s) => s.parent === target.epic.id && (s.status === 'todo' || s.status === 'doing')).map((s) => s.id);
+    if (open.length) fail(`"${head}" holds ${target.epic.id}, which still has open items: ${open.join(', ')}`);
+  }
 
   let body = '';
   if (bodyFile) {

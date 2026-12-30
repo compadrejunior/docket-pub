@@ -29,6 +29,7 @@ import {
   stackKey, branchKey, nowIso, itemIdFromBranch, parseLcov, checkCoverage, coverageCandidates, verifyShip, normalizeId, itemIdFromPlanFile,
 } from './gate-lib.mjs';
 import { runBounded } from './run-bounded.mjs';
+import { branchTarget } from '../lib/integration-branch.mjs';
 import { parseJunit, findReports, junitGlobs, traceCriteria, loadItemCriteria } from './ac-trace.mjs';
 
 const DEFAULT_TIMEOUT_SECONDS = 900;
@@ -39,11 +40,15 @@ function readPlanFiles(dir) {
 
 /** Gather everything verify/status/record need about the current content. */
 export function snapshot(cwd, cfg) {
-  const { files, base, baseMissing, onBase } = changedFiles(cwd, cfg.repository.baseBranch);
+  const branch = currentBranch(cwd);
+  const target = branchTarget(cfg, branch);
+  let { files, base, baseMissing, onBase } = changedFiles(cwd, target.base);
+  // An integration branch that cannot be found must not fall back to the upstream, which for a pushed item branch is
+  // the branch itself and would hide everything already committed.
+  if (target.role === 'item' && base !== target.base && base !== `origin/${target.base}`) [base, baseMissing] = [null, true];
   const touched = touchedStacks(cfg.gates.stacks, files);
   const hashes = {};
   for (const stack of cfg.gates.stacks) hashes[stack.name] = fingerprint(cwd, touched.find((t) => t.stack.name === stack.name)?.files || []);
-  const branch = currentBranch(cwd);
   const prefixes = itemTypes(cfg.items.types).names.map((n) => cfg.items.types[n].prefix);
   const itemId = itemIdFromBranch(branch, prefixes);
   // Match on the normalised id, so a branch named us-5-x finds the plan US-005_x_plan.md.
@@ -53,7 +58,7 @@ export function snapshot(cwd, cfg) {
   // verdict. It deliberately ignores everything else, such as the regenerated dashboards, which change
   // every day without the work changing.
   const branchHash = fingerprint(cwd, [...touched.flatMap((t) => t.files), ...planFiles]);
-  return { files, base, baseMissing, onBase, hashes, branch, itemId, planExists: planFiles.length > 0, branchHash, touched };
+  return { files, base, baseMissing, onBase, hashes, branch, itemId, planExists: planFiles.length > 0, branchHash, touched, baseName: target.base };
 }
 
 function flag(argv, name) {
@@ -63,13 +68,13 @@ function flag(argv, name) {
 
 function cmdScope(cwd, cfg) {
   const s = snapshot(cwd, cfg);
-  console.log(`branch: ${s.branch || '(detached)'}   base: ${s.base ?? `(none found for "${cfg.repository.baseBranch}": only uncommitted changes are visible)`}`);
+  console.log(`branch: ${s.branch || '(detached)'}   base: ${s.base ?? `(none found for "${s.baseName}": only uncommitted changes are visible)`}`);
   console.log(`changed files: ${s.files.length}`);
   if (!cfg.gates.stacks.length) console.log('no stacks configured (gates.stacks is empty)');
   for (const { stack, files } of s.touched) console.log(`  ${stack.name}: ${files.length} file(s), fingerprint ${s.hashes[stack.name]}`);
   if (s.itemId) console.log(`item: ${s.itemId}${s.planExists ? ' (has a plan)' : ' (no plan)'}`);
   else if (cfg.gates.stacks.length) console.log('item: none (the branch name carries no item id, so plan conformance is not checked)');
-  if (s.onBase) console.log(`warning: you are on the base branch "${cfg.repository.baseBranch}"`);
+  if (s.onBase) console.log(`warning: you are on the base branch "${s.baseName}"`);
 }
 
 async function runUnit(cwd, cfg, only) {
@@ -178,7 +183,7 @@ export function acceptanceTrace(cwd, cfg, itemId, s = snapshot(cwd, cfg)) {
 export function runVerify(cwd, cfg) {
   const s = snapshot(cwd, cfg);
   const result = verifyShip({
-    cfg, state: readState(cwd), files: s.files, hashes: s.hashes, branchHash: s.branchHash,
+    cfg: { ...cfg, repository: { ...cfg.repository, baseBranch: s.baseName } }, state: readState(cwd), files: s.files, hashes: s.hashes, branchHash: s.branchHash,
     itemId: s.itemId, planExists: s.planExists, baseMissing: s.baseMissing, onBase: s.onBase, base: s.base,
   });
   if (s.itemId) {
