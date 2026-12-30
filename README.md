@@ -45,6 +45,15 @@ From Claude Code, run **`/docket-init`**. It detects your git remote, asks what 
 enabled, probes each connection route so you can see what actually works on your machine
 before choosing, writes the configuration and runs the first generation.
 
+### Adopting it into an existing repository
+
+```bash
+node scripts/template/adopt.mjs /path/to/your/repo --dry-run
+node scripts/template/adopt.mjs /path/to/your/repo
+```
+
+Run it from a Docket checkout. It never overwrites your items, epics, plans or configuration: a file of yours that differs stays, with the new version beside it as `<name>.template-new`. Running it again from a newer checkout upgrades the files you have not edited, and `node scripts/doctor.mjs` lists what has drifted. Coming from 1.x, read [docs/UPGRADING.md](docs/UPGRADING.md).
+
 ### Adopting it manually
 
 1. Copy this folder into your project.

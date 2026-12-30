@@ -16,6 +16,7 @@ import { loadEnv } from './lib/env.mjs';
 import { probeJira, probeConfluence, probeMcpToken, probeConnector, pickRoute, formatProbe, ROUTE_LABELS } from './lib/routes.mjs';
 import { describeRemote, ghAvailable, compareUrl } from './lib/remote.mjs';
 import { createBitbucketClient } from './lib/atlassian.mjs';
+import { adoptionReport } from './lib/adoption.mjs';
 
 const JSON_OUT = process.argv.includes('--json');
 const CWD = process.cwd();
@@ -138,6 +139,17 @@ async function main() {
     if (url) out.push(`  manual fallback: ${url}`);
   }
   out.push('');
+
+  // Only an adopted copy has a manifest, so the template repository itself has nothing to report here.
+  const adoption = adoptionReport(CWD);
+  report.template = adoption;
+  if (adoption) {
+    out.push(`Template: Docket ${adoption.version}`);
+    for (const [label, list] of [['changed here', adoption.changed], ['missing', adoption.missing], ['waiting to be merged', adoption.pending], ['placeholder', adoption.placeholders]]) {
+      for (const entry of list) out.push(`  ${label}: ${entry}`);
+    }
+    out.push('');
+  }
 
   if (JSON_OUT) {
     console.log(JSON.stringify(report, null, 2));
