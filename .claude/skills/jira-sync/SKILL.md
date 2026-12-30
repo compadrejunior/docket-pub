@@ -98,6 +98,10 @@ integration must never fail the local pipeline.
    one.
 4. Record all of it in `state.json` and continue the normal sync in the same run.
 
+## Edited in Jira: do not overwrite
+
+The repository wins on content that changed in the repository, not over an edit nobody has seen. After every create or update, store the issue's `updated` value in `state.json` under `updated[<KEY>]` and delete `remote[<KEY>]`, which only the REST route maintains. Before updating an issue, read its `updated`. When it differs from the stored value, read the summary, description and priority: if someone changed them in Jira, do not write that item, leave its content hash as it was, and tell the user what differs. Overwrite only when they say the repository wins. A change of status or a comment alone also moves `updated` and is not a conflict. Without a stored value, write as usual.
+
 ## Never regress
 
 Before transitioning a story, read its current status category and compare ranks

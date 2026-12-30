@@ -60,6 +60,8 @@ export const EMPTY_STATE = {
   // change an issue's type through the edit API, so this is what later updates keep sending.
   types: {},
   hashes: { epics: {}, stories: {} },
+  // Fingerprint of each issue's content as Jira held it after the last REST write, to notice edits made there.
+  remote: {},
 };
 
 export function loadState(cfg) {

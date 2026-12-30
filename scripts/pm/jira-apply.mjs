@@ -18,8 +18,10 @@
  *
  * Usage: node scripts/pm/jira-apply.mjs [--dry-run] [--force]
  *
- * --force re-sends every description even when the content fingerprint is unchanged. It
- * exists for one specific case: a change to the Markdown→ADF converter alters the
+ * An issue edited in Jira since the last sync is reported and not overwritten (see lib/conflicts.mjs).
+ *
+ * --force overwrites those too, so the repository wins, and re-sends every description even when the content
+ * fingerprint is unchanged. That second effect serves one specific case: a change to the Markdown→ADF converter alters the
  * rendered output while leaving the source Markdown, and therefore the fingerprint,
  * identical — so normal change detection would never notice.
  */
@@ -32,6 +34,7 @@ import { loadEnv } from '../lib/env.mjs';
 import { createJiraClient, resolveCloudId, AtlassianError } from '../lib/atlassian.mjs';
 import { markdownToAdf, resolveGitRemoteUrl, resolveGitRef } from '../lib/markdown-to-adf.mjs';
 import { planTransition, writeTransition } from '../lib/transition.mjs';
+import { editedInJira, recordBaseline, conflictNote } from '../lib/conflicts.mjs';
 import { resolveIssueTypes, issueTypeFor, pickFields } from '../lib/jira-types.mjs';
 
 const CWD = process.cwd();
@@ -358,7 +361,7 @@ async function run() {
   }
 
   const blocksLinkType = await discoverBlocksLinkType(request);
-  const counts = { created: 0, updated: 0, skipped: 0, transitioned: 0, linked: 0, advanced: 0 };
+  const counts = { created: 0, updated: 0, skipped: 0, transitioned: 0, linked: 0, advanced: 0, conflicts: 0 };
   const notes = [];
 
   if (DRY_RUN) info(`(dry run — nothing will be written to ${plan.site})`);
@@ -376,8 +379,13 @@ async function run() {
     };
     if (!meta.epicType) { notes.push(`epic "${epic.name}" skipped — the project has no epic issue type`); continue; }
 
+    let conflict = false;
     try {
-      if (epic.action === 'create') {
+      conflict = !FORCE && epic.action !== 'create' && await editedInJira(request, state, epic.issueKey);
+      if (conflict) {
+        counts.conflicts++;
+        notes.push(conflictNote(`epic "${epic.name}"`, epic.issueKey));
+      } else if (epic.action === 'create') {
         if (!DRY_RUN) {
           const created = await request('POST', '/issue', { fields: payload });
           epic.issueKey = created.key;
@@ -393,7 +401,11 @@ async function run() {
         if (!DRY_RUN) await request('PUT', `/issue/${epic.issueKey}`, { fields: payload });
         counts.updated++;
       }
-      state.hashes.epics[epic.name] = epic.contentHash;
+      // A conflicting item keeps its old hash, so it stays pending and is reported again next time.
+      if (!conflict) {
+        state.hashes.epics[epic.name] = epic.contentHash;
+        if (!DRY_RUN) await recordBaseline(request, state, epic.action === 'create' ? state.epics[epic.name] : epic.issueKey);
+      }
       saveState(cfg, state);
     } catch (e) {
       notes.push(`epic "${epic.name}" failed: ${e.message}`);
@@ -450,9 +462,16 @@ async function run() {
       };
 
       try {
-        if (!DRY_RUN) await send();
-        else counts[story.action === 'create' ? 'created' : 'updated']++;
-        state.hashes.stories[story.id] = story.contentHash;
+        const conflict = !FORCE && story.action !== 'create' && await editedInJira(request, state, story.issueKey);
+        if (conflict) {
+          counts.conflicts++;
+          notes.push(conflictNote(story.id, story.issueKey));
+        } else {
+          if (!DRY_RUN) await send();
+          else counts[story.action === 'create' ? 'created' : 'updated']++;
+          state.hashes.stories[story.id] = story.contentHash;
+          if (!DRY_RUN) await recordBaseline(request, state, story.issueKey);
+        }
         saveState(cfg, state);
       } catch (e) {
         // A custom field that exists on the site but is not on this project's screen gets
@@ -465,6 +484,7 @@ async function run() {
           try {
             if (!DRY_RUN) await send();
             state.hashes.stories[story.id] = story.contentHash;
+            if (!DRY_RUN) await recordBaseline(request, state, story.issueKey);
             saveState(cfg, state);
             notes.push(
               `${story.id}: the project rejected the custom fields (story points, MVP, Ready) — ` +
@@ -534,7 +554,8 @@ async function run() {
   info(
     `Jira sync ${DRY_RUN ? '(dry run) ' : ''}— ${counts.created} created, ${counts.updated} updated, ` +
     `${counts.skipped} unchanged, ${counts.transitioned} transitioned, ${counts.linked} linked` +
-    (counts.advanced ? `, ${counts.advanced} advanced locally` : ''),
+    (counts.advanced ? `, ${counts.advanced} advanced locally` : '') +
+    (counts.conflicts ? `, ${counts.conflicts} left alone (edited in Jira)` : ''),
   );
   notes.forEach((n) => warn(n));
 }
