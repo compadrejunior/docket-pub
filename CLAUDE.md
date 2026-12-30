@@ -129,7 +129,7 @@ scripts/repo/               # pull request creation
 scripts/doctor.mjs          # route probe
 scripts/docs-serve.mjs      # local server for the docs hub
 .claude/hooks/              # Node hooks: story nudge, branch preflight, ship gate (opt-in: dep-scan)
-.claude/agents/             # code-reviewer, plan-conformance-reviewer (read-only)
+.claude/agents/             # item-reviewer, code-reviewer, plan-conformance-reviewer (read-only)
 .claude/state/              # gate results keyed by content hash; gitignored
 ```
 
