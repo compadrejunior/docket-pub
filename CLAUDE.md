@@ -127,6 +127,7 @@ scripts/sdlc/               # plan validator, gates, acceptance-criteria readine
 scripts/security/           # dependency provider resolver and the custom scanner wrapper
 scripts/confluence/         # Confluence planner and executor
 scripts/repo/               # pull request creation
+scripts/template/           # adopt Docket into another repository, or upgrade it
 scripts/doctor.mjs          # route probe
 scripts/docs-serve.mjs      # local server for the docs hub
 .claude/hooks/              # Node hooks: story nudge, branch preflight, ship gate (opt-in: dep-scan)

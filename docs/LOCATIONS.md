@@ -8,6 +8,7 @@ Where to find things, and what to read first for a given job. Agents should load
 |---|---|---|
 | Understand how work flows | [project/SDLC.md](project/SDLC.md) | [../.claude/skills/story/SKILL.md](../.claude/skills/story/SKILL.md) |
 | Write or edit a story | [../.claude/skills/story/references/story-template.md](../.claude/skills/story/references/story-template.md) | [project/backlog.md](project/backlog.md) for the frontmatter contract |
+| Upgrade or adopt Docket | [UPGRADING.md](UPGRADING.md) | `scripts/template/adopt.mjs` |
 | Choose an epic | [epics/](epics/) | The strictness rule in [../.claude/rules/stories-and-plans.md](../.claude/rules/stories-and-plans.md) |
 | Plan a story | [../.claude/skills/story/references/plan-template.md](../.claude/skills/story/references/plan-template.md) | [../.claude/skills/story/references/plan.md](../.claude/skills/story/references/plan.md) |
 | Review code against a plan | [../.claude/agents/code-reviewer.md](../.claude/agents/code-reviewer.md) | [../.claude/agents/plan-conformance-reviewer.md](../.claude/agents/plan-conformance-reviewer.md) |
