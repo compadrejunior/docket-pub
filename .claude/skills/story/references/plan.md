@@ -16,15 +16,15 @@ The item is in `1. TODO` with `stage: reviewed`, and every item in its `depends_
 4. Present the plan with `ExitPlanMode`. The user's approval is the first decision point of this stage.
 5. Settle the branch. The name carries the item id, so plan conformance can find the plan: `feature/<id>-<slug>` for a story, `fix/<id>-<slug>` for a bug, `chore/<id>-<slug>` for a task, with the id in lower case (for example `feature/us-5-csv-export`). Keep the current branch when its name already carries the item id. Otherwise, with `agent.autonomy: autonomous`, create it from the base branch with `git switch -c <name>` and tell the user which commit it started from. If the current branch holds commits the base branch does not, ask which of the two to start from, because either answer changes what the pull request contains. With `ask`, use `AskUserQuestion` and offer: create it now, the user creates it, or stop. Create it only on a yes, and if the current branch is protected and the user declines a new one, stop: the next steps write files.
 6. Save the plan to `docs/plans/<ID>_<slug>_plan.md` and run `node scripts/sdlc/check-plan.mjs <ID>`. Fix every error before continuing.
-7. Record the stage. The script re-checks that a valid plan exists and refuses without one:
+7. Record the stage and commit it. The script re-checks that a valid plan exists and refuses without one, and `--commit` commits the plan, the item and the regenerated views together, or changes nothing:
 
    ```bash
-   node scripts/pm/item-transition.mjs <ID> --stage planned
-   node scripts/pm/generate-dashboard.mjs && node scripts/pm/check-docs.mjs
+   node scripts/pm/item-transition.mjs <ID> --stage planned --commit
+   node scripts/pm/check-docs.mjs
    ```
 
-8. Commit the plan, the item and the regenerated views as `docs(<id>): plan`. Committing is allowed; pushing waits for the ship stage.
-9. Report the plan path, the layer list and the branch. Stop. The build is the next stage and a separate approval.
+   Committing is allowed; pushing waits for the ship stage.
+8. Report the plan path, the layer list and the branch. Stop. The build is the next stage and a separate approval.
 
 ## Do not
 
