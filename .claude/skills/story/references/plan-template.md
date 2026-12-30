@@ -30,6 +30,15 @@ Anything this item promised or implied that this plan does not build. Each row n
 |---|---|
 | The mobile view of the export | US-000 |
 
+## Criteria map
+
+One row per acceptance criterion of the item, in order: AC1 is its first checkbox. `Proof` is `test` (a test tagged `[US-000 AC1]` will prove it), `manual` (someone checks it by hand) or `deferred <ID>` (another item owns it).
+
+| AC | Layer | Proof |
+|---|---|---|
+| AC1 | 1 | test |
+| AC2 | 2 | manual |
+
 ## Implementation
 
 Vertical layers. Each one must build, pass its own tests and be committable on its own, so a reviewer can stop after any layer and still have a working tree.

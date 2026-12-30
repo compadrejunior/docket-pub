@@ -26,7 +26,7 @@ node scripts/pm/item-transition.mjs <ID> --stage building --note "Plan skipped: 
 
 ## Phase 1: implement, one layer at a time
 
-For each layer in the plan, in order: write the code and its tests, run the stack's checks, and commit with `feat(<id>): layer <n> — <name>`. A layer that does not build and pass its own tests is not finished, so do not start the next one. Independent layers may run in parallel, but each is still committed on its own.
+For each layer in the plan, in order: write the code and its tests (name the criterion each test proves, `[<ID> AC<n>]`, as the plan's Criteria map lists them), run the stack's checks, and commit with `feat(<id>): layer <n> — <name>`. A layer that does not build and pass its own tests is not finished, so do not start the next one. Independent layers may run in parallel, but each is still committed on its own.
 
 Committing is allowed. Pushing waits for the ship stage.
 
@@ -56,7 +56,10 @@ Tick each criterion in the item as the diff meets it, then:
 
 ```bash
 node scripts/sdlc/item-readiness.mjs <ID> --complete
+node scripts/sdlc/ac-trace.mjs <ID>
 ```
+
+The second command shows which tagged test proves each criterion. It exits 1 while a criterion planned as `test` has none that passed, and says so when no stack declares `junit`.
 
 The script checks structure and that nothing is left unticked. The judgement that each criterion is actually met by the diff belongs to `code-reviewer`; make sure its report addresses every criterion by name. A criterion that is not met blocks code-complete, however good the rest looks. This phase always runs, with or without gates: the transition to `code-complete` re-checks it.
 

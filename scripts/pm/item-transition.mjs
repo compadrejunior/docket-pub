@@ -46,7 +46,7 @@ import { loadConfig } from '../lib/config.mjs';
 import { planTransition, writeTransition } from '../lib/transition.mjs';
 import { getField } from '../lib/frontmatter.mjs';
 import { checkPlan } from '../sdlc/check-plan.mjs';
-import { checkReadiness } from '../sdlc/item-readiness.mjs';
+import { checkReadiness, listCriteria } from '../sdlc/item-readiness.mjs';
 import { currentBranch, itemIdFromBranch, itemIdFromPlanFile, normalizeId } from '../sdlc/gate-lib.mjs';
 
 const STATUS_FOLDER = Object.fromEntries(Object.entries(FOLDER_STATUS).map(([folder, status]) => [status, folder]));
@@ -105,7 +105,10 @@ export function stagePreconditions({ targetStage, itemId, raw, cfg, ids, readdir
     const files = fileExists(dir) ? readdir(dir).filter((f) => /_plan\.md$/i.test(f) && itemIdFromPlanFile(f) === wanted) : [];
     if (!files.length) problems.push(`no plan found: write docs/plans/${itemId}_<slug>_plan.md from the plan template first`);
     for (const f of files) {
-      const { errors } = checkPlan({ raw: readFile(join(dir, f), 'utf8'), ids, declaredStacks: cfg.gates.stacks.map((s) => s.name) });
+      // An item with no criteria at all is for item-readiness to report, not for every row of the map.
+      const count = listCriteria(raw).length;
+      const criteriaCounts = new Map(count ? [[itemId, count]] : []);
+      const { errors } = checkPlan({ raw: readFile(join(dir, f), 'utf8'), ids, declaredStacks: cfg.gates.stacks.map((s) => s.name), criteriaCounts });
       for (const e of errors) problems.push(`${f}: ${e}`);
     }
   }

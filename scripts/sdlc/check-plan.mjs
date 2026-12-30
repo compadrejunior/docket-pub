@@ -15,6 +15,7 @@
  *     "in scope" / "out of scope", or an out-of-scope row with no reason
  *   - disagrees with itself: `stacks:` must be exactly the stacks marked in scope
  *   - lists an Uncovered commitment whose owner is not an existing item id
+ *   - lacks a Criteria map row for any of the item's criteria, or names a proof other than test, manual or deferred <ID>
  *   - has no Layer heading under Implementation, or no fenced command under Verification
  *
  * Warns when a commitment is explicitly marked `unowned`: it was promised and nobody holds it.
@@ -27,6 +28,9 @@ import { splitFrontmatter, getField } from '../lib/frontmatter.mjs';
 export const REQUIRED_SECTIONS = ['Scope', 'Uncovered commitments', 'Implementation', 'Do not run', 'Verification criteria'];
 export const FIXED_SCOPE_ROWS = ['Docs', 'Tests', 'Contracts'];
 export const WEIGHTS = ['light', 'medium', 'heavy'];
+export const CRITERIA_SECTION = 'Criteria map';
+
+const PROOF = /^(test|manual|deferred\s+([A-Za-z]+-\d+))$/i;
 
 const asList = (v) => String(v || '').replace(/^\[|\]$/g, '').split(/[;,]/).map((s) => s.trim()).filter(Boolean);
 
@@ -50,13 +54,29 @@ function tableRows(lines) {
   return rows.filter((r, i) => i > 0 && !r.every((c) => /^:?-{2,}:?$/.test(c) || c === ''));
 }
 
+const criteriaRows = (lines) => tableRows(lines).map(([ac = '', layer = '', proof = '']) => ({ ac, layer, proof }));
+
+/** The plan's choice of proof per criterion number. Rows the validator would reject are left out. */
+export function criteriaMap(raw) {
+  const parts = splitFrontmatter(raw);
+  const out = new Map();
+  for (const { ac, proof } of criteriaRows(sections(parts ? parts.body : raw).get(CRITERIA_SECTION) || [])) {
+    const n = ac.match(/^AC\s*(\d+)$/i);
+    const p = proof.match(PROOF);
+    if (n && p) out.set(Number(n[1]), p[2] ? { proof: 'deferred', owner: p[2].toUpperCase() } : { proof: p[1].toLowerCase() });
+  }
+  return out;
+}
+
 /**
  * @param {object} p
  * @param {string} p.raw            the plan file text
  * @param {Set<string>} p.ids       every existing item id
  * @param {string[]} p.declaredStacks  stack names from docket.config.json gates.stacks (may be empty)
+ * @param {Map<string,number>} [p.criteriaCounts]  criteria per item id, so the map can be checked for gaps
+ * @param {Set<string>} [p.closed]     Done or Archived item ids, whose older plans need no criteria map
  */
-export function checkPlan({ raw, ids, declaredStacks = [] }) {
+export function checkPlan({ raw, ids, declaredStacks = [], criteriaCounts = new Map(), closed = new Set() }) {
   const errors = [];
   const warnings = [];
   const parts = splitFrontmatter(raw);
@@ -113,6 +133,28 @@ export function checkPlan({ raw, ids, declaredStacks = [] }) {
     }
   }
 
+  // ---- Criteria map ----
+  if (!secs.has(CRITERIA_SECTION)) {
+    if (!closed.has(item)) errors.push(`missing required section "## ${CRITERIA_SECTION}"`);
+  } else {
+    const seen = new Set();
+    for (const { ac, layer, proof } of criteriaRows(secs.get(CRITERIA_SECTION))) {
+      const n = ac.match(/^AC\s*(\d+)$/i);
+      if (!n) { errors.push(`Criteria map row "${ac}" must start with AC and a number`); continue; }
+      if (seen.has(Number(n[1]))) errors.push(`Criteria map lists AC${n[1]} twice`);
+      seen.add(Number(n[1]));
+      const p = proof.match(PROOF);
+      if (!p) errors.push(`Criteria map AC${n[1]}: proof must be "test", "manual" or "deferred <ID>", not "${proof}"`);
+      else if (p[2] && !ids.has(p[2].toUpperCase())) errors.push(`Criteria map AC${n[1]} is deferred to "${p[2]}", which is not an existing item`);
+      else if (!p[2] && !layer) errors.push(`Criteria map AC${n[1]} names no layer`);
+    }
+    if (criteriaCounts.has(item) && !closed.has(item)) {
+      const count = criteriaCounts.get(item);
+      for (let n = 1; n <= count; n++) if (!seen.has(n)) errors.push(`Criteria map has no row for AC${n}`);
+      for (const n of seen) if (n < 1 || n > count) errors.push(`Criteria map lists AC${n}, but ${item} has ${count} criteria`);
+    }
+  }
+
   // ---- Implementation / Verification ----
   if (secs.has('Implementation') && !secs.get('Implementation').some((l) => /^###\s+Layer\s+\d+/i.test(l))) {
     errors.push('Implementation needs at least one "### Layer N" heading (vertical slices that each build, test and commit alone)');
@@ -130,7 +172,11 @@ async function main() {
   const { loadConfig } = await import('../lib/config.mjs');
   const { loadStories } = await import('../pm/generate-dashboard.mjs');
   const cfg = loadConfig(process.cwd());
-  const ids = new Set(loadStories().map((s) => s.id));
+  const stories = loadStories();
+  const ids = new Set(stories.map((s) => s.id));
+  const closed = new Set(stories.filter((s) => s.status === 'done' || s.status === 'archived').map((s) => s.id));
+  const { listCriteria } = await import('./item-readiness.mjs');
+  const criteriaCounts = new Map(stories.map((s) => [s.id, listCriteria(readFileSync(join(cfg.dirs.stories, ...s.file.split('/')), 'utf8')).length]));
   const declaredStacks = cfg.gates.stacks.map((s) => s.name);
 
   const arg = process.argv[2];
@@ -145,7 +191,7 @@ async function main() {
 
   let failed = 0;
   for (const f of files) {
-    const { errors, warnings } = checkPlan({ raw: readFileSync(f, 'utf8'), ids, declaredStacks });
+    const { errors, warnings } = checkPlan({ raw: readFileSync(f, 'utf8'), ids, declaredStacks, criteriaCounts, closed });
     for (const w of warnings) console.warn(`warn  ${basename(f)}: ${w}`);
     for (const e of errors) console.error(`ERROR ${basename(f)}: ${e}`);
     if (errors.length) failed++;

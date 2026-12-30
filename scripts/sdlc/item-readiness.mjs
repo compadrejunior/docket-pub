@@ -23,30 +23,48 @@ import { splitFrontmatter } from '../lib/frontmatter.mjs';
 // `todo:` is matched separately because a trailing \b cannot follow a colon.
 const PLACEHOLDER = /\b(needs (deeper )?analysis|tbd|to be determined)\b|\btodo:/i;
 
-export function checkReadiness(raw, { complete = false } = {}) {
-  const errors = [];
+/**
+ * The lines of the item's `## Acceptance Criteria` section (up to the next level-2 heading), or null without one.
+ */
+function criteriaSection(raw) {
   const parts = splitFrontmatter(raw);
-  const body = parts ? parts.body : raw;
-
-  // Take the Acceptance Criteria section only (up to the next level-2 heading).
-  const lines = body.split(/\r?\n/);
+  const lines = (parts ? parts.body : raw).split(/\r?\n/);
   const start = lines.findIndex((l) => /^##\s+Acceptance Criteria\s*$/i.test(l));
-  if (start === -1) return { errors: ['no "## Acceptance Criteria" section'], criteria: 0, scenarios: 0, ticked: 0 };
+  if (start === -1) return null;
   let end = lines.length;
   let inFence = false;
   for (let i = start + 1; i < lines.length; i++) {
     if (/^\s*```/.test(lines[i])) inFence = !inFence;
     if (!inFence && /^##\s+/.test(lines[i])) { end = i; break; }
   }
-  const section = lines.slice(start + 1, end);
+  return lines.slice(start + 1, end);
+}
 
-  let criteria = 0, ticked = 0, scenarios = 0;
+/** The criteria in order, so the first checkbox is AC1. @returns {{n: number, text: string, ticked: boolean}[]} */
+export function listCriteria(raw) {
+  const out = [];
+  let fenced = false;
+  for (const l of criteriaSection(raw) || []) {
+    if (/^\s*```/.test(l)) { fenced = !fenced; continue; }
+    const box = !fenced && l.match(/^\s*[-*]\s+\[( |x|X)\]\s*(.*)$/);
+    if (box) out.push({ n: out.length + 1, text: box[2].trim(), ticked: box[1] !== ' ' });
+  }
+  return out;
+}
+
+export function checkReadiness(raw, { complete = false } = {}) {
+  const errors = [];
+  const section = criteriaSection(raw);
+  if (!section) return { errors: ['no "## Acceptance Criteria" section'], criteria: 0, scenarios: 0, ticked: 0 };
+
+  const boxes = listCriteria(raw);
+  const criteria = boxes.length;
+  const ticked = boxes.filter((c) => c.ticked).length;
+  let scenarios = 0;
   let fenced = false;
   for (const l of section) {
     if (/^\s*```/.test(l)) { fenced = !fenced; continue; }
-    if (fenced) { if (/^\s*Scenario( Outline)?:/i.test(l)) scenarios++; continue; }
-    const box = l.match(/^\s*[-*]\s+\[( |x|X)\]/);
-    if (box) { criteria++; if (box[1] !== ' ') ticked++; }
+    if (fenced && /^\s*Scenario( Outline)?:/i.test(l)) scenarios++;
   }
 
   if (criteria === 0) errors.push('the Acceptance Criteria section has no checkbox criteria');

@@ -24,7 +24,7 @@ An item reaches DONE here, in the branch, so the pull request carries its own cl
    git push -u origin <branch>
    ```
 
-6. Invoke the **open-pr** skill, which opens the pull request. It checks the gates itself first, because no hook can see the `gh` call it makes.
+6. Invoke the **open-pr** skill, which opens the pull request. When `node scripts/sdlc/ac-trace.mjs <ID>` prints a table, put it in the body under `## Acceptance criteria`. It checks the gates itself first, because no hook can see the `gh` call it makes.
 7. Report the pull request link, and tell the user the next step is theirs: review and merge, then run the close stage.
 
 ## Notes
