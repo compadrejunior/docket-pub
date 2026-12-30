@@ -15,20 +15,11 @@ GitHub and Bitbucket without the user having to say which one.
 
 ## Before anything happens
 
-These are blocking, and none of them may be skipped for convenience:
+Read `agent.autonomy` in `docket.config.json` (unset means `autonomous`). These rules are blocking, and none of them may be skipped for convenience:
 
-1. **Confirm the source branch and the base branch with the user**, explicitly, even when
-   both seem obvious. The base defaults to `repository.baseBranch` in
-   `docket.config.json`, or to the remote's default branch when that is unset. When this
-   skill is run from the `/story` ship stage, the user has already approved the push and
-   the pull request there, so confirm only what is still unknown rather than asking twice.
-2. **Never create a branch on your own.** If the work is sitting on the default branch,
-   say so and ask what the branch should be called. Creating branches unprompted loses
-   in-progress work.
-3. **This skill never pushes.** The script says so too. The branch must already be on the
-   remote, and pushing it is the caller's step, taken only with explicit authorization for
-   that specific push. Approval for one push is not approval for the next one. If the
-   branch is not pushed yet, stop and say so.
+1. **Know the source branch and the base branch.** The base defaults to `repository.baseBranch`, or to the remote's default branch when that is unset. With `ask`, confirm both with the user, even when they seem obvious; a yes already given at the `/story` ship stage is enough. With `autonomous`, state both and carry on.
+2. **A branch is needed.** If the work is sitting on the base branch or a protected one, create a branch named for the item under `autonomous`; under `ask`, say so and ask what it should be called.
+3. **The script never pushes.** The branch must already be on the remote, and pushing it is the caller's step: under `autonomous` push it (never with force), under `ask` only with explicit authorization for that specific push. Never push the base branch or a protected one.
 4. Confirm everything intended is committed.
 5. **Never approve or merge a pull request into the main branch.** Opening one is the end
    of this skill's authority.

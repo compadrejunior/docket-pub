@@ -42,14 +42,19 @@ const DEFAULTS = {
   repository: { provider: 'auto', baseBranch: '', routes: [...ROUTES] },
   // Work item types and id prefixes. Epics are not items; they stay rows in epics.md.
   items: { types: DEFAULT_TYPES },
+  // Which git actions Claude takes without asking. See AUTONOMY_LEVELS.
+  agent: { autonomy: 'autonomous' },
   // Branches Claude must not edit or commit on. Empty by default, so nothing is blocked
-  // until a project opts in. Docket never creates a branch either way.
+  // until a project opts in. Neither autonomy level changes what a protected branch refuses.
   branching: { protected: [] },
   // Gates are inert until a project declares at least one stack and sets enforce.
   gates: { enforce: false, stacks: [], reviewers: ['code-reviewer', 'plan-conformance-reviewer'] },
   // Dependency security is an opt-in adopter pack; `auto` prefers Dependabot, then falls back.
   security: { dependencies: { provider: 'auto', severity: 'high' } },
 };
+
+/** `autonomous`: create the item branch, commit, push it and open the pull request. `ask`: each branch and push needs a yes. Merging is never either. */
+export const AUTONOMY_LEVELS = ['autonomous', 'ask'];
 
 export const DEPENDENCY_PROVIDERS = ['auto', 'dependabot', 'custom'];
 export const SEVERITIES = ['low', 'medium', 'high', 'critical'];
@@ -126,6 +131,10 @@ function validateGates(cfg, errors) {
   });
 }
 
+function validateAgent(cfg, errors) {
+  if (!AUTONOMY_LEVELS.includes(cfg.agent.autonomy)) errors.push(`agent.autonomy must be ${AUTONOMY_LEVELS.join(' | ')}`);
+}
+
 function validateBranching(cfg, errors) {
   if (!isStringArray(cfg.branching.protected)) errors.push('branching.protected must be an array of branch names or globs');
 }
@@ -135,7 +144,7 @@ function validateBranching(cfg, errors) {
  * a TypeError from some distant line, so name it here and stop before anything touches it.
  */
 function validateStructure(cfg, errors) {
-  const blocks = ['product', 'paths', 'jira', 'confluence', 'repository', 'items', 'branching', 'gates', 'security'];
+  const blocks = ['product', 'paths', 'jira', 'confluence', 'repository', 'items', 'agent', 'branching', 'gates', 'security'];
   for (const b of blocks) if (!isObject(cfg[b])) errors.push(`${b} must be an object`);
   if (isObject(cfg.items) && !isObject(cfg.items.types)) errors.push('items.types must be an object');
   if (isObject(cfg.jira) && !isObject(cfg.jira.customFields)) errors.push('jira.customFields must be an object');
@@ -178,6 +187,7 @@ export function loadConfig(cwd = process.cwd()) {
   validateItems(cfg, errors);
   validateJira(cfg, errors);
   validateGates(cfg, errors);
+  validateAgent(cfg, errors);
   validateBranching(cfg, errors);
   validateSecurity(cfg, errors);
 

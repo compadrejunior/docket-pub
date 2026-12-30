@@ -124,7 +124,7 @@ before it opens anything, because the `gh` call it makes is invisible to any hoo
 `gates.enforce` on, an unmet gate stops it; with it off, the script only warns. A dry run is
 never gated.
 
-From Claude Code, `/open-pr`, which confirms the branches with you first.
+From Claude Code, `/open-pr`, which states the branches and, under `agent.autonomy: ask`, confirms them with you first.
 
 ### When no route works
 
@@ -134,10 +134,7 @@ nobody.
 
 ## What this integration will never do
 
-- **Create a branch.** Branching is your call. Creating one unprompted can lose
-  in-progress work.
-- **Push.** Every push needs explicit authorization for that specific push. Approval for
-  one is not approval for the next.
+- **Create a branch or push from the script.** `open-pr.mjs` does neither. Claude does both before calling it, without asking under `agent.autonomy: autonomous` (the default) and only with your go-ahead under `ask`. It never force-pushes, and never pushes to the base or a protected branch.
 - **Approve or merge.** Opening a pull request is the end of this integration's authority.
 
 ## The other thing the remote is used for
