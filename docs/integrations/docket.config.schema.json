@@ -171,7 +171,11 @@
               "paths": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Globs matched against repository-relative paths. ** crosses directories; * does not." },
               "unit": { "type": "string", "description": "Command that runs this stack's tests. Run through the shell from the repository root." },
               "coverageMin": { "type": "number", "minimum": 0, "maximum": 100, "description": "Minimum line and branch coverage for changed source files. Needs lcov." },
-              "lcov": { "type": "string", "description": "Path to the lcov report the unit command produces." }
+              "lcov": { "type": "string", "description": "Path to the lcov report the unit command produces." },
+              "lcovPrefix": { "type": "string", "description": "Prefix added to report paths when the report is written relative to a sub-package." },
+              "exclude": { "type": "array", "items": { "type": "string" }, "description": "Globs removed from paths, such as build output." },
+              "coverageExclude": { "type": "array", "items": { "type": "string" }, "description": "Globs not judged for coverage." },
+              "timeoutSeconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 86400, "description": "Time limit for the unit command, 900 by default. A command over the limit is killed and recorded as FAIL." }
             }
           }
         },

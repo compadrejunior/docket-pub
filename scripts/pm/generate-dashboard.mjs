@@ -422,7 +422,11 @@ function writeRoadmap({ stories, epicsMeta, daysFor, calib }) {
   writeFileSync(join(PROJECT, 'ROADMAP.md'), L.join('\n') + '\n');
 }
 
+// Epic names and statuses are authored text, so they are escaped before they reach the page.
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 function writeHtml({ counts, pctCount, pctPts, byEpic, epicsMeta, calib }) {
+  const product = escapeHtml(PRODUCT_NAME);
   const active = counts.todo + counts.doing + counts.done;
   const epicRows = [...epicsMeta.entries()].map(([epic, meta]) => {
     const e = byEpic.get(epic);
@@ -431,11 +435,11 @@ function writeHtml({ counts, pctCount, pctPts, byEpic, epicsMeta, calib }) {
     const dp = act.filter((s) => s.status === 'done').reduce((a, s) => a + POINTS[s.size], 0);
     const pct = tp ? Math.round((dp / tp) * 100) : 0;
     if (!e.list.length) return '';
-    return `<tr><td>${epic}</td><td><span class="chip">${meta.status}</span></td><td class="barcell"><div class="track"><div class="fill" style="width:${pct}%"></div></div><span class="pct">${pct}%</span></td><td class="num">${e.done}/${act.length}</td></tr>`;
+    return `<tr><td>${escapeHtml(epic)}</td><td><span class="chip">${escapeHtml(meta.status)}</span></td><td class="barcell"><div class="track"><div class="fill" style="width:${pct}%"></div></div><span class="pct">${pct}%</span></td><td class="num">${e.done}/${act.length}</td></tr>`;
   }).join('');
   const ring = (pct, label) => `<div class="ring" style="--p:${pct}"><div class="ring-inner"><span class="ring-pct">${pct}%</span><span class="ring-lbl">${label}</span></div></div>`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${PRODUCT_NAME} — Project Dashboard</title>
+<title>${product} — Project Dashboard</title>
 <style>
 :root{--bg:#f7f8fa;--card:#fff;--ink:#1c2530;--muted:#5b6b7d;--line:#e6eaef;--accent:#2f6feb;--good:#1f9d55;--warn:#c47f17;--bad:#c0392b}
 @media(prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#161d26;--ink:#e6edf3;--muted:#9fb0c0;--line:#232c37;--accent:#5b8dff}}
@@ -458,7 +462,7 @@ td.num{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .chip{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--line);color:var(--ink);white-space:nowrap}
 .foot{color:var(--muted);font-size:12px;margin-top:20px}
 </style></head><body><div class="wrap">
-<h1>${PRODUCT_NAME} — Project Dashboard</h1><div class="sub">Generated ${TODAY} · business/functional view · ${active} active stories</div>
+<h1>${product} — Project Dashboard</h1><div class="sub">Generated ${TODAY} · business/functional view · ${active} active stories</div>
 <div class="cards">
 <div class="card"><h3>Completion</h3><div class="rings">${ring(pctCount, 'by count')}${ring(pctPts, 'by effort')}</div></div>
 <div class="card"><h3>Pipeline</h3>

@@ -15,6 +15,7 @@ A gate records that an expensive check (a test run, a review) passed for the exa
       "paths": ["src/**", "package.json"],
       "exclude": ["src/**/generated/**"],
       "unit": "npm test",
+      "timeoutSeconds": 900,
       "coverageMin": 90,
       "lcov": "coverage/lcov.info",
       "lcovPrefix": "",
@@ -27,7 +28,7 @@ A gate records that an expensive check (a test run, a review) passed for the exa
 
 A stack is a name and the files it owns. `paths` and `exclude` are globs: `**` crosses directories and `*` does not. Put build output, snapshots and generated code in `exclude` so a test run that rewrites them cannot invalidate its own result. Put anything the tests depend on, such as a lockfile or a config file, in `paths`. Keep documentation out of `paths`: moving an item to DONE edits a document, and that would change the fingerprint of a stack that owns it.
 
-`unit` is the command that runs the stack's tests, run through your shell from the repository root. With `coverageMin`, the gate also reads the lcov report at `lcov` and requires at least that line and branch coverage for each changed source file. A changed file the report does not mention fails, because the report cannot vouch for what it never saw. Paths are matched exactly; set `lcovPrefix` when the report is written relative to a sub-package. Files that are not source (documents, configuration, images), tests, deleted files, and anything in `coverageExclude` are not judged.
+`unit` is the command that runs the stack's tests, run through your shell from the repository root. It has `timeoutSeconds` to finish (900 when unset); past that, the command and everything it started are killed and the gate records FAIL. The log under `.claude/state/gates/logs/` is written as the command runs, so a long run can be followed. With `coverageMin`, the gate also reads the lcov report at `lcov` and requires at least that line and branch coverage for each changed source file. A changed file the report does not mention fails, because the report cannot vouch for what it never saw. Paths are matched exactly; set `lcovPrefix` when the report is written relative to a sub-package. Files that are not source (documents, configuration, images), tests, deleted files, and anything in `coverageExclude` are not judged.
 
 `reviewers` names the agents whose approving verdict is required. `code-reviewer` is judged once per touched stack. `plan-conformance-reviewer` is judged once per branch, and only when the branch name carries an item id and that item has a plan.
 

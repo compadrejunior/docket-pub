@@ -116,6 +116,7 @@ function validateGates(cfg, errors) {
       if (s[key] !== undefined && !isStringArray(s[key])) errors.push(`${at}.${key} must be an array of globs`);
     }
     if (s.unit !== undefined && (typeof s.unit !== 'string' || !s.unit.trim())) errors.push(`${at}.unit must be a command string`);
+    if (s.timeoutSeconds !== undefined && !(typeof s.timeoutSeconds === 'number' && s.timeoutSeconds > 0 && s.timeoutSeconds <= 86400)) errors.push(`${at}.timeoutSeconds must be a number of seconds, up to 86400`);
     // A string such as "90" would be compared as text and quietly disable the check, so reject it outright.
     if (s.coverageMin !== undefined && (typeof s.coverageMin !== 'number' || !(s.coverageMin >= 0 && s.coverageMin <= 100))) errors.push(`${at}.coverageMin must be a number from 0 to 100`);
     for (const key of ['lcov', 'lcovPrefix']) {
